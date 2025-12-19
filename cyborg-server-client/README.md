@@ -40,7 +40,7 @@ Add or update PII-to-token mappings in the encrypted dictionary.
 
 #### Example Request
 ```bash
-curl -X POST http://localhost:5555/insert \
+curl -X POST http://82.112.235.26:5555/insert \
   -H "Content-Type: application/json" \
   -d '{
     "dict": [
@@ -71,7 +71,7 @@ Perform a fuzzy search for a PII value to retrieve its associated token.
 
 #### Example Request
 ```bash
-curl -X POST http://localhost:5555/lookup \
+curl -X POST http://82.112.235.26:5555/lookup \
   -H "Content-Type: application/json" \
   -d '{
     "pii": "ram"
