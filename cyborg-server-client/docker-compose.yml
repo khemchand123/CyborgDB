@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: pii-postgres
+    environment:
+      - POSTGRES_DB=cyborgdb
+      - POSTGRES_USER=cyborgdb
+      - POSTGRES_PASSWORD=secure_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5430:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cyborgdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pii-network
+
+  cyborgdb:
+    image: cyborginc/cyborgdb-service:latest
+    container_name: pii-cyborgdb
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - CYBORGDB_DB_TYPE=postgres
+      - CYBORG_LOG_LEVEL=info
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - pii-network
+    restart: unless-stopped
+
+  pii-api:
+    build: .
+    container_name: pii-lookup-api
+    ports:
+      - "5555:5555"
+    env_file:
+      - .env
+    environment:
+      - CYBORG_BASE_URL=http://cyborgdb:8000
+    depends_on:
+      - cyborgdb
+    volumes:
+      - ./pii_lookup_api.py:/app/pii_lookup_api.py
+      - ./dictionary_key.bin:/app/dictionary_key.bin
+    networks:
+      - pii-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  pii-network:
+    driver: bridge
