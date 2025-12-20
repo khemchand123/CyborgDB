@@ -3,7 +3,7 @@
 
 set -e  # Exit on error
 
-TARGET_PORT=11435
+TARGET_PORT=11434
 OLD_PORT=11434
 MODEL_NAME="qwen2.5:1.5b"
 
