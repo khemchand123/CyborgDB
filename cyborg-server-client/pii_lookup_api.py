@@ -15,6 +15,7 @@ from pypdf import PdfReader
 from reportlab.pdfgen import canvas
 from cyborgdb import Client
 from dotenv import load_dotenv
+import logging
 
 # Load environment variables from .env file
 load_dotenv()
@@ -42,14 +43,16 @@ def load_cyborg_indices():
     )
     
     # 1. Dictionary Index
-    dict_index_name = "dictionary_v2"
-    dict_key_file = "dictionary_key.bin"
+    dict_index_name = "dictionary_v8"
+    dict_key_file = "dictionary_key_v8.bin"
+    dict_key_generated = False
     
     if not os.path.exists(dict_key_file):
         logger.info(f"Key file '{dict_key_file}' not found. Generating new key...")
         dict_index_key = Client.generate_key()
         with open(dict_key_file, "wb") as f:
             f.write(dict_index_key)
+        dict_key_generated = True
     else:
         with open(dict_key_file, "rb") as f:
             dict_index_key = f.read()
@@ -63,19 +66,28 @@ def load_cyborg_indices():
         )
     except Exception as e:
         if "already exists" in str(e).lower():
-            cyborg_index = client.load_index(dict_index_name, dict_index_key)
+            if dict_key_generated:
+                logger.warning(f"Index '{dict_index_name}' exists but we have a new key. Switching to new index name not implemented, please clear DB or rename index manually.")
+                # We can't delete without the old key usually.
+                # For now, let's try to load and if it fails, we are stuck unless we change name.
+                # But since we changed name to v3, we are fresh.
+                cyborg_index = client.load_index(dict_index_name, dict_index_key)
+            else:
+                cyborg_index = client.load_index(dict_index_name, dict_index_key)
         else:
             raise e
 
     # 2. Attachment Index
-    attach_index_name = "sensitive_attachment_v4"
-    attach_key_file = "attachment_key_v4.bin"
+    attach_index_name = "sensitive_attachment_v10"
+    attach_key_file = "attachment_key_v10.bin"
+    attach_key_generated = False
     
     if not os.path.exists(attach_key_file):
         logger.info(f"Key file '{attach_key_file}' not found. Generating new key...")
         attach_index_key = Client.generate_key()
         with open(attach_key_file, "wb") as f:
             f.write(attach_index_key)
+        attach_key_generated = True
     else:
         with open(attach_key_file, "rb") as f:
             attach_index_key = f.read()
@@ -97,25 +109,8 @@ def load_cyborg_indices():
                 attachment_index.query(query_contents="test", top_k=1)
                 logger.info(f"Index '{attach_index_name}' loaded and verified.")
             except Exception as load_err:
-                if "decrypt" in str(load_err).lower() or "key" in str(load_err).lower():
-                    logger.warning(f"Failed to decrypt index '{attach_index_name}'. Recreating...")
-                    try:
-                        client.delete_index(attach_index_name)
-                    except: pass
-                    
-                    attach_index_key = Client.generate_key()
-                    with open(attach_key_file, "wb") as f:
-                        f.write(attach_index_key)
-                    
-                    attachment_index = client.create_index(
-                        index_name=attach_index_name,
-                        index_key=attach_index_key,
-                        embedding_model="all-MiniLM-L6-v2"
-                    )
-                    logger.info(f"Index '{attach_index_name}' recreated successfully.")
-                else:
-                    logger.error(f"Failed to load/verify index '{attach_index_name}': {load_err}")
-                    raise load_err
+                logger.error(f"Failed to load/verify index '{attach_index_name}': {load_err}")
+                raise load_err
         else:
             logger.error(f"Failed to create index '{attach_index_name}': {e}")
             raise e
@@ -195,13 +190,16 @@ def upload_attachment():
     Form Data:
         file: The PDF or CSV file
         document_type: 'aadhar card', 'credit card', 'score card'
+        user_id: The ID of the user uploading the document
     """
+    
     try:
-        if 'file' not in request.files or 'document_type' not in request.form:
-            return jsonify({"error": "Missing file or document_type"}), 400
+        if 'file' not in request.files or 'document_type' not in request.form or 'user_id' not in request.form:
+            return jsonify({"error": "Missing file, document_type, or user_id"}), 400
         
         file = request.files['file']
         doc_type = request.form['document_type']
+        user_id = request.form['user_id']
         filename = file.filename
         file_id = str(uuid.uuid4())
         file_ext = filename.split('.')[-1].lower()
@@ -231,7 +229,8 @@ def upload_attachment():
                         "document_type": doc_type,
                         "page_number": page_num,
                         "chunk_index": i,
-                        "file_id": file_id
+                        "file_id": file_id,
+                        "user_id": user_id
                     }
                 })
         
@@ -241,6 +240,7 @@ def upload_attachment():
         return jsonify({
             "message": "Attachment indexed successfully",
             "file_id": file_id,
+            "user_id": user_id,
             "chunks": len(upsert_data)
         }), 200
         
@@ -248,119 +248,108 @@ def upload_attachment():
         logger.error(f"Error uploading attachment: {e}")
         return jsonify({"error": str(e)}), 500
 
+@app.route('/get_user_documents', methods=['POST'])
+def get_user_documents():
+    """
+    Get all documents for a specific user_id.
+    JSON Body:
+        user_id: The ID of the user
+    """
+    try:
+        data = request.get_json()
+        if not data or 'user_id' not in data:
+            return jsonify({"error": "Missing user_id"}), 400
+            
+        user_id = data['user_id']
+        
+        # Query to get all chunks for this user
+        # We need to fetch metadata to identify unique files
+        results = attachment_index.query(
+            query_contents="", # Empty query to match filter
+            top_k=1000, # Fetch enough to likely cover all docs.
+            filters={"user_id": user_id},
+            include=["metadata"]
+        )
+        
+        # Extract unique documents
+        documents = {}
+        for item in results:
+            meta = item.get('metadata', {})
+            file_id = meta.get('file_id')
+            if file_id and file_id not in documents:
+                documents[file_id] = {
+                    "file_id": file_id,
+                    "filename": meta.get('filename'),
+                    "document_type": meta.get('document_type'),
+                    "filetype": meta.get('filetype')
+                }
+        
+        return jsonify({
+            "user_id": user_id,
+            "documents": list(documents.values()),
+            "count": len(documents)
+        }), 200
+
+    except Exception as e:
+        logger.error(f"Error getting user documents: {e}")
+        return jsonify({"error": str(e)}), 500
+
 @app.route('/search_attachment', methods=['POST'])
 def search_attachment():
     """
-    Search for an attachment by text and document type, and return the reconstructed file.
-    Request Body:
-        {
-            "text": "search query",
-            "document_type": "aadhar card"
-        }
+    Search for attachments by text query and user_id.
+    Returns documents with distance < 0.5.
+    
+    JSON Body:
+        text: The search query
+        user_id: The ID of the user
     """
     try:
-        if not request.json or 'text' not in request.json or 'document_type' not in request.json:
-            return jsonify({"error": "Missing text or document_type"}), 400
+        data = request.get_json()
+        if not data or 'text' not in data or 'user_id' not in data:
+            return jsonify({"error": "Missing text or user_id"}), 400
+            
+        query_text = data['text']
+        user_id = data['user_id']
         
-        query_text = request.json['text']
-        doc_type = request.json['document_type']
-        
-        # 1. Search for matching chunks with filter
+        # 1. Search in the index with user_id filter
         results = attachment_index.query(
             query_contents=query_text,
-            top_k=5,
-            filters={"document_type": doc_type}
+            top_k=50, # Fetch enough candidates
+            filters={"user_id": user_id},
+            include=["metadata", "contents", "distance"]
         )
         
-        if not results:
-            return jsonify({"error": "No matching document found"}), 404
+        # 2. Filter by distance < 0.5 and Format Response
+        filtered_results = []
+        
+        for item in results:
+            distance = item.get('distance', 1.0) # Default high if missing
             
-        # 2. Get the file_id of the best match
-        first_match = results[0] if isinstance(results, list) else results
-        if isinstance(first_match, list): first_match = first_match[0]
+            # User requested distance < 0.5
+            if distance < 0.5:
+                meta = item.get('metadata', {})
+                filtered_results.append({
+                    "file_id": meta.get('file_id'),
+                    "filename": meta.get('filename'),
+                    "document_type": meta.get('document_type'),
+                    "filetype": meta.get('filetype'),
+                    "page_number": meta.get('page_number'),
+                    "chunk_index": meta.get('chunk_index'),
+                    "distance": distance,
+                    "matching_text": item.get('contents', '')
+                })
         
-        metadata = first_match.get('metadata', {})
-        file_id = metadata.get('file_id')
-        filename = metadata.get('filename', 'reconstructed_file')
-        file_ext = metadata.get('filetype', 'pdf')
+        # Sort by distance (best match first)
+        filtered_results.sort(key=lambda x: x['distance'])
         
-        if not file_id:
-            return jsonify({"error": "Could not identify file from match"}), 500
-            
-        # 3. Retrieve ALL chunks for this file_id
-        # Note: Since we don't have a direct 'get all by metadata' yet, we might need to search with a broad query
-        # or use a specific retrieval mechanism if available. 
-        # For now, let's assume we can query by file_id if we use it as a filter.
-        
-        all_chunks_results = attachment_index.query(
-            query_contents="", # Empty query to get all matches for filter
-            top_k=1000, # Large enough to get all chunks
-            filters={"file_id": file_id}
-        )
-        
-        # 4. Sort and combine
-        # We need to extract the content. If 'contents' is not returned by query, we might need a 'get' call.
-        # Let's check if 'contents' is in results.
-        
-        chunks = []
-        for res in all_chunks_results:
-            meta = res.get('metadata', {})
-            # If contents is not in res, we might need to fetch it. 
-            # Assuming 'contents' is returned if 'include' is used or by default.
-            content = res.get('contents', '')
-            chunks.append({
-                "page": meta.get('page_number', 1),
-                "index": meta.get('chunk_index', 0),
-                "text": content
-            })
-            
-        chunks.sort(key=lambda x: (x['page'], x['index']))
-        
-        total_chunks = len(chunks)
-        total_pages = len(set(c['page'] for c in chunks))
-        
-        # 5. Reconstruct file
-        attachment_binary = None
-        if file_ext == 'pdf':
-            output = io.BytesIO()
-            c = canvas.Canvas(output)
-            current_page = -1
-            y_pos = 800
-            for chunk in chunks:
-                if chunk['page'] != current_page:
-                    if current_page != -1:
-                        c.showPage()
-                    current_page = chunk['page']
-                    y_pos = 800
-                
-                c.drawString(50, y_pos, chunk['text'])
-                y_pos -= 15 # Simple line spacing
-                if y_pos < 50:
-                    c.showPage()
-                    y_pos = 800
-            c.save()
-            output.seek(0)
-            attachment_binary = output.read()
-            
-        elif file_ext == 'csv':
-            full_text = "".join([c['text'] for c in chunks])
-            attachment_binary = full_text.encode('utf-8')
-            
-        if attachment_binary:
-            import base64
-            encoded_binary = base64.b64encode(attachment_binary).decode('utf-8')
-            return jsonify({
-                "status": 200,
-                "document_type": doc_type,
-                "file_type": file_ext,
-                "filename": filename,
-                "total_pages": total_pages,
-                "total_chunks": total_chunks,
-                "attachment_binary": encoded_binary
-            }), 200
-            
-        return jsonify({"error": "Unsupported reconstruction"}), 400
-        
+        return jsonify({
+            "query": query_text,
+            "user_id": user_id,
+            "count": len(filtered_results),
+            "results": filtered_results
+        }), 200
+
     except Exception as e:
         logger.error(f"Error searching attachment: {e}")
         return jsonify({"error": str(e)}), 500

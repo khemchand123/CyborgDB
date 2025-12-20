@@ -17,9 +17,10 @@ Uploads a document, extracts its text, chunks it, and stores it in the encrypted
 
 ### Example `curl` Command
 ```bash
-curl -X POST http://localhost:5555/upload_attachment \
-  -F "file=@/home/khem-chand/Downloads/FF/sample_aadhaar.pdf" \
-  -F "document_type=aadhar card"
+curl -X POST https://backend.lehana.in/cyborgdb/upload_attachment \
+  -F "file=@/home/khem-chand/Hackathon/cyborg/cyborg-server-client/docs/output.pdf" \
+  -F "document_type=aadhar card" \
+  -F "user_id=user123"
 ```
 
 ### Success Response (200 OK)
@@ -33,9 +34,54 @@ curl -X POST http://localhost:5555/upload_attachment \
 
 ---
 
-## 2. Search Attachment
+---
 
-Searches for a document based on a text query and document type, and returns the reconstructed file.
+## 2. Get User Documents
+
+Retrieve a list of all documents uploaded by a specific user.
+
+### Endpoint
+`POST /get_user_documents`
+
+### Request Format
+- **Content-Type**: `application/json`
+- **Body**:
+    ```json
+    {
+      "user_id": "user123"
+    }
+    ```
+
+### Example `curl` Command
+```bash
+curl -X POST https://backend.lehana.in/cyborgdb/get_user_documents \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": "user123"
+  }'
+```
+
+### Success Response (200 OK)
+```json
+{
+  "count": 1,
+  "documents": [
+    {
+      "document_type": "aadhar card",
+      "file_id": "e73a5ee4-f421-4867-b774-570aed955369",
+      "filename": "output.pdf",
+      "filetype": "pdf"
+    }
+  ],
+  "user_id": "user123"
+}
+```
+
+---
+
+## 3. Search Attachment
+
+Search for attachments by text query. Returns matching document chunks with distance < 0.5.
 
 ### Endpoint
 `POST /search_attachment`
@@ -46,31 +92,38 @@ Searches for a document based on a text query and document type, and returns the
     ```json
     {
       "text": "search query string",
-      "document_type": "aadhar card"
+      "user_id": "user123"
     }
     ```
 
 ### Example `curl` Command
 ```bash
-curl -X POST http://localhost:5555/search_attachment \
+curl -X POST https://backend.lehana.in/cyborgdb/search_attachment \
   -H "Content-Type: application/json" \
   -d '{
-    "text": "123 Sample Street, Sample City, Sample State - 000000",
-    "document_type": "aadhar card"
-  }' \
-  --output reconstructed_document.pdf
+    "text": "Khem",
+    "user_id": "user123"
+  }'
 ```
 
 ### Success Response (200 OK)
 ```json
 {
-  "status": 200,
-  "document_type": "aadhar card",
-  "file_type": "pdf",
-  "filename": "sample_aadhaar.pdf",
-  "total_pages": 2,
-  "total_chunks": 12,
-  "attachment_binary": "base64_encoded_binary_data..."
+  "count": 1,
+  "query": "Khem",
+  "user_id": "user123",
+  "results": [
+    {
+      "chunk_index": 0,
+      "distance": 0.2,
+      "document_type": "aadhar card",
+      "file_id": "e73a5ee4-f421-4867-b774-570aed955369",
+      "filename": "output.pdf",
+      "filetype": "pdf",
+      "matching_text": "Extracted text...",
+      "page_number": 1
+    }
+  ]
 }
 ```
 

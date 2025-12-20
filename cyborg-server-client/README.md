@@ -24,7 +24,7 @@ A high-performance, encrypted PII (Personally Identifiable Information) lookup s
 
 2. **Verify Health**:
    ```bash
-   curl http://localhost:5555/health
+   curl https://backend.lehana.in/cyborgdb/health
    ```
    Expected response: `{"index_loaded": true, "service": "pii-lookup-api", "status": "healthy"}`
 
@@ -40,7 +40,7 @@ Add or update PII-to-token mappings in the encrypted dictionary.
 
 #### Example Request
 ```bash
-curl -X POST http://82.112.235.26:5555/insert \
+curl -X POST https://backend.lehana.in/cyborgdb/insert \
   -H "Content-Type: application/json" \
   -d '{
     "dict": [
@@ -71,7 +71,7 @@ Perform a fuzzy search for a PII value to retrieve its associated token.
 
 #### Example Request
 ```bash
-curl -X POST http://82.112.235.26:5555/lookup \
+curl -X POST https://backend.lehana.in/cyborgdb/lookup \
   -H "Content-Type: application/json" \
   -d '{
     "pii": "ram"
@@ -118,7 +118,7 @@ A Python script to bulk-insert data into the dictionary via the API.
 ```bash
 python create_dictionary.py
 ```
-*Note: Ensure the API is running at `http://localhost:5555` before running the script.*
+*Note: Ensure the API is running at `https://backend.lehana.in/cyborgdb` before running the script.*
 
 ---
 
