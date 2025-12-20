@@ -4,10 +4,8 @@ services:
   postgres:
     image: postgres:15
     container_name: pii-postgres
-    environment:
-      - POSTGRES_DB=cyborgdb
-      - POSTGRES_USER=cyborgdb
-      - POSTGRES_PASSWORD=secure_password
+    env_file:
+      - .env
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -27,9 +25,6 @@ services:
       - "8000:8000"
     env_file:
       - .env
-    environment:
-      - CYBORGDB_DB_TYPE=postgres
-      - CYBORG_LOG_LEVEL=info
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,8 +39,6 @@ services:
       - "5555:5555"
     env_file:
       - .env
-    environment:
-      - CYBORG_BASE_URL=http://cyborgdb:8000
     depends_on:
       - cyborgdb
     volumes:

@@ -5,17 +5,17 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    container_name: groq-api-service
     ports:
       - "15001:15001"
-    environment:
-      - FLASK_ENV=development
-      - PORT=15001
-      - GROQ_API_KEY=${GROQ_API_KEY}
+    env_file:
+      - .env
     volumes:
       - .:/usr/src/app
     networks:
-      - groq-network
+      - cyborg-server-client_pii-network
+    restart: unless-stopped
 
 networks:
-  groq-network:
-    driver: bridge
+  cyborg-server-client_pii-network:
+    external: true

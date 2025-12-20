@@ -20,11 +20,12 @@ RUN python -m spacy download en_core_web_lg
 # Copy application code
 COPY . .
 
-# Expose port (if running as API service)
-EXPOSE 8000
+# Expose port for API service
+EXPOSE 5000
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1
+ENV NER_API_PORT=5000
 
-# Default command (can be overridden)
-CMD ["python", "EnterprisePiiFilter_MODULAR.py"]
+# Run Flask API
+CMD ["python", "ner_api.py"]
