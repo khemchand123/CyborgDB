@@ -43,8 +43,8 @@ def load_cyborg_indices():
     )
     
     # 1. Dictionary Index
-    dict_index_name = "dictionary_v9"
-    dict_key_file = "dictionary_key_v9.bin"
+    dict_index_name = "dictionary_v12"
+    dict_key_file = "dictionary_key_v12.bin"
     dict_key_generated = False
     
     if not os.path.exists(dict_key_file):
@@ -78,8 +78,8 @@ def load_cyborg_indices():
             raise e
 
     # 2. Attachment Index
-    attach_index_name = "sensitive_attachment_v11"
-    attach_key_file = "attachment_key_v11.bin"
+    attach_index_name = "sensitive_attachment_v14"
+    attach_key_file = "attachment_key_v14.bin"
     attach_key_generated = False
     
     if not os.path.exists(attach_key_file):
@@ -217,7 +217,7 @@ def upload_attachment():
             
         upsert_data = []
         for page_num, page_text in pages:
-            chunks = chunk_text(page_text, max_chars=300)
+            chunks = chunk_text(page_text, max_chars=500)
             for i, chunk in enumerate(chunks):
                 chunk_id = f"{file_id}_{page_num}_{i}"
                 upsert_data.append({
@@ -230,7 +230,8 @@ def upload_attachment():
                         "page_number": page_num,
                         "chunk_index": i,
                         "file_id": file_id,
-                        "user_id": user_id
+                        "user_id": user_id,
+                        "text": chunk
                     }
                 })
         
@@ -263,31 +264,31 @@ def get_user_documents():
         user_id = data['user_id']
         
         # Query to get all chunks for this user
-        # We need to fetch metadata to identify unique files
         results = attachment_index.query(
             query_contents="", # Empty query to match filter
-            top_k=1000, # Fetch enough to likely cover all docs.
+            top_k=1000, # Fetch enough to likely cover all chunks.
             filters={"user_id": user_id},
             include=["metadata"]
         )
         
-        # Extract unique documents
-        documents = {}
+        # Format all chunks for the user
+        user_chunks = []
         for item in results:
             meta = item.get('metadata', {})
-            file_id = meta.get('file_id')
-            if file_id and file_id not in documents:
-                documents[file_id] = {
-                    "file_id": file_id,
-                    "filename": meta.get('filename'),
-                    "document_type": meta.get('document_type'),
-                    "filetype": meta.get('filetype')
-                }
+            user_chunks.append({
+                "file_id": meta.get('file_id'),
+                "filename": meta.get('filename'),
+                "document_type": meta.get('document_type'),
+                "filetype": meta.get('filetype'),
+                "page_number": meta.get('page_number'),
+                "chunk_index": meta.get('chunk_index'),
+                "matching_text": meta.get('text', '')
+            })
         
         return jsonify({
             "user_id": user_id,
-            "documents": list(documents.values()),
-            "count": len(documents)
+            "documents": user_chunks,
+            "count": len(user_chunks)
         }), 200
 
     except Exception as e:
@@ -317,7 +318,7 @@ def search_attachment():
             query_contents=query_text,
             top_k=50, # Fetch enough candidates
             filters={"user_id": user_id},
-            include=["metadata", "contents", "distance"]
+            include=["metadata", "contents"]
         )
         
         # 2. Format Response (No distance filtering)
@@ -326,6 +327,9 @@ def search_attachment():
         for item in results:
             distance = item.get('distance', 1.0) # Default high if missing
             meta = item.get('metadata', {})
+            # Retrieve text from metadata since cyborgdb client ignores top-level 'contents'
+            matching_text = meta.get('text', '')
+            
             filtered_results.append({
                 "file_id": meta.get('file_id'),
                 "filename": meta.get('filename'),
@@ -334,7 +338,7 @@ def search_attachment():
                 "page_number": meta.get('page_number'),
                 "chunk_index": meta.get('chunk_index'),
                 "distance": distance,
-                "matching_text": item.get('contents', '')
+                "matching_text": matching_text
             })
         
         # Sort by distance (best match first)
