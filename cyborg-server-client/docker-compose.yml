@@ -50,8 +50,7 @@ services:
       - cyborgdb
     volumes:
       - ./pii_lookup_api.py:/app/pii_lookup_api.py
-      - ./dictionary_key_v12.bin:/app/dictionary_key_v12.bin
-      - ./attachment_key_v14.bin:/app/attachment_key_v14.bin
+      - ./keys:/app/keys
     networks:
       - pii-network
     restart: unless-stopped
