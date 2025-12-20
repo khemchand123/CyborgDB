@@ -81,7 +81,7 @@ curl -X POST https://backend.lehana.in/cyborgdb/get_user_documents \
 
 ## 3. Search Attachment
 
-Search for attachments by text query. Returns matching document chunks with distance < 0.5.
+Search for attachments by text query and user_id. Returns matching document chunks sorted by relevance (distance).
 
 ### Endpoint
 `POST /search_attachment`
@@ -101,7 +101,7 @@ Search for attachments by text query. Returns matching document chunks with dist
 curl -X POST https://backend.lehana.in/cyborgdb/search_attachment \
   -H "Content-Type: application/json" \
   -d '{
-    "text": "Khem",
+    "text": "This is a sample PDF generated using Python. You can add multiple lines easily. ReportLab is fast and reliable.",
     "user_id": "user123"
   }'
 ```

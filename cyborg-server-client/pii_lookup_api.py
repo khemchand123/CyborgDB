@@ -43,8 +43,8 @@ def load_cyborg_indices():
     )
     
     # 1. Dictionary Index
-    dict_index_name = "dictionary_v8"
-    dict_key_file = "dictionary_key_v8.bin"
+    dict_index_name = "dictionary_v9"
+    dict_key_file = "dictionary_key_v9.bin"
     dict_key_generated = False
     
     if not os.path.exists(dict_key_file):
@@ -78,8 +78,8 @@ def load_cyborg_indices():
             raise e
 
     # 2. Attachment Index
-    attach_index_name = "sensitive_attachment_v10"
-    attach_key_file = "attachment_key_v10.bin"
+    attach_index_name = "sensitive_attachment_v11"
+    attach_key_file = "attachment_key_v11.bin"
     attach_key_generated = False
     
     if not os.path.exists(attach_key_file):
@@ -298,7 +298,7 @@ def get_user_documents():
 def search_attachment():
     """
     Search for attachments by text query and user_id.
-    Returns documents with distance < 0.5.
+    Returns documents sorted by relevance (distance).
     
     JSON Body:
         text: The search query
@@ -320,25 +320,22 @@ def search_attachment():
             include=["metadata", "contents", "distance"]
         )
         
-        # 2. Filter by distance < 0.5 and Format Response
+        # 2. Format Response (No distance filtering)
         filtered_results = []
         
         for item in results:
             distance = item.get('distance', 1.0) # Default high if missing
-            
-            # User requested distance < 0.5
-            if distance < 0.5:
-                meta = item.get('metadata', {})
-                filtered_results.append({
-                    "file_id": meta.get('file_id'),
-                    "filename": meta.get('filename'),
-                    "document_type": meta.get('document_type'),
-                    "filetype": meta.get('filetype'),
-                    "page_number": meta.get('page_number'),
-                    "chunk_index": meta.get('chunk_index'),
-                    "distance": distance,
-                    "matching_text": item.get('contents', '')
-                })
+            meta = item.get('metadata', {})
+            filtered_results.append({
+                "file_id": meta.get('file_id'),
+                "filename": meta.get('filename'),
+                "document_type": meta.get('document_type'),
+                "filetype": meta.get('filetype'),
+                "page_number": meta.get('page_number'),
+                "chunk_index": meta.get('chunk_index'),
+                "distance": distance,
+                "matching_text": item.get('contents', '')
+            })
         
         # Sort by distance (best match first)
         filtered_results.sort(key=lambda x: x['distance'])
