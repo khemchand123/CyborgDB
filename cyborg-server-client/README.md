@@ -102,6 +102,18 @@ Returned when no match is found or the best match exceeds the distance threshold
 
 ---
 
+### 3. Attachment APIs
+Upload, index, and search sensitive document attachments (PDF/CSV).
+
+- **Endpoints**:
+    - `POST /upload_attachment`: Upload and index a document.
+    - `POST /get_user_documents`: Retrieve all documents for a user.
+    - `POST /search_attachment`: Search across documents by text.
+
+For detailed documentation and examples, see [docs/README.md](docs/README.md).
+
+---
+
 ## Fuzzy Matching Logic
 
 The service uses vector embeddings to perform lookups. This allows for "fuzzy" matches where the input doesn't have to be an exact match.

@@ -8,19 +8,15 @@ services:
     container_name: pii-filter
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    environment:
-      - TOKENIZATION_API_URL=http://pii-lookup-api:5555/lookup
-      # - DETECTION_STRATEGY=hybrid
-      # - LLM_ENABLED=true
-      # - LLM_PROVIDER=ollama
-      # - LLM_MODEL=qwen2.5:1.5b
-      # - LLM_BASE_URL=http://localhost:11434
-      # - ENABLE_TOKENIZATION=false
-      # - DEBUG_MODE=true
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
     volumes:
       - .:/app
     networks:
       - cyborg-server-client_pii-network
+    restart: unless-stopped
 
 networks:
   cyborg-server-client_pii-network:

@@ -14,6 +14,7 @@ Uploads a document, extracts its text, chunks it, and stores it in the encrypted
 - **Parameters**:
     - `file`: The PDF or CSV file to upload.
     - `document_type`: Type of document (e.g., `aadhar card`, `credit card`, `score card`).
+    - `user_id`: The ID of the user uploading the document.
 
 ### Example `curl` Command
 ```bash
@@ -28,6 +29,7 @@ curl -X POST https://backend.lehana.in/cyborgdb/upload_attachment \
 {
   "chunks": 12,
   "file_id": "e73a5ee4-f421-4867-b774-570aed955369",
+  "user_id": "user123",
   "message": "Attachment indexed successfully"
 }
 ```
@@ -67,10 +69,13 @@ curl -X POST https://backend.lehana.in/cyborgdb/get_user_documents \
   "count": 1,
   "documents": [
     {
+      "chunk_index": 0,
       "document_type": "aadhar card",
       "file_id": "e73a5ee4-f421-4867-b774-570aed955369",
       "filename": "output.pdf",
-      "filetype": "pdf"
+      "filetype": "pdf",
+      "matching_text": "Extracted text content from this chunk...",
+      "page_number": 1
     }
   ],
   "user_id": "user123"
@@ -115,12 +120,12 @@ curl -X POST https://backend.lehana.in/cyborgdb/search_attachment \
   "results": [
     {
       "chunk_index": 0,
-      "distance": 0.2,
+      "distance": 0.47,
       "document_type": "aadhar card",
       "file_id": "e73a5ee4-f421-4867-b774-570aed955369",
       "filename": "output.pdf",
       "filetype": "pdf",
-      "matching_text": "Extracted text...",
+      "matching_text": "Hello Khem, this is the matching text...",
       "page_number": 1
     }
   ]

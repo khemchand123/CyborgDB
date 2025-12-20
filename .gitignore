@@ -64,6 +64,7 @@ test_output/
 
 # Models (if large)
 *.bin
+!cyborg-server-client/keys/*.bin
 *.pt
 *.pth
 
@@ -71,3 +72,5 @@ test_output/
 *.tmp
 temp/
 tmp/
+
+
