@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyborgDB - Encrypted Vector Search Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Descope Web SDK -->
+    <script src="https://unpkg.com/@descope/web-component@latest/dist/index.js"></script>
+    <script src="https://unpkg.com/@descope/web-js-sdk@latest/dist/index.umd.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0d1117;
+            color: #f1f5f9;
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+            will-change: auto;
+            transform: translateZ(0);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Dynamic Gradient Waves */
+        .orb-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .wave {
+            position: absolute;
+            width: 200%;
+            height: 100%;
+            opacity: 0.15;
+        }
+
+        .wave1 {
+            background: linear-gradient(120deg, transparent, #3b82f6, transparent, #8b5cf6, transparent);
+            animation: waveMove1 20s ease-in-out infinite;
+            top: 0;
+            left: -50%;
+        }
+
+        .wave2 {
+            background: linear-gradient(240deg, transparent, #14b8a6, transparent, #06b6d4, transparent);
+            animation: waveMove2 25s ease-in-out infinite;
+            top: 20%;
+            left: -50%;
+        }
+
+        .wave3 {
+            background: linear-gradient(60deg, transparent, #8b5cf6, transparent, #6366f1, transparent);
+            animation: waveMove3 30s ease-in-out infinite;
+            top: 40%;
+            left: -50%;
+        }
+
+        .wave4 {
+            background: linear-gradient(180deg, transparent, #0ea5e9, transparent, #3b82f6, transparent);
+            animation: waveMove4 22s ease-in-out infinite;
+            top: 60%;
+            left: -50%;
+        }
+
+        @keyframes waveMove1 {
+            0%, 100% { transform: translateX(0) translateY(0) rotate(0deg); }
+            50% { transform: translateX(30%) translateY(-20px) rotate(2deg); }
+        }
+
+        @keyframes waveMove2 {
+            0%, 100% { transform: translateX(0) translateY(0) rotate(0deg); }
+            50% { transform: translateX(-20%) translateY(20px) rotate(-1deg); }
+        }
+
+        @keyframes waveMove3 {
+            0%, 100% { transform: translateX(0) translateY(0) rotate(0deg); }
+            50% { transform: translateX(25%) translateY(-15px) rotate(1.5deg); }
+        }
+
+        @keyframes waveMove4 {
+            0%, 100% { transform: translateX(0) translateY(0) rotate(0deg); }
+            50% { transform: translateX(-15%) translateY(25px) rotate(-2deg); }
+        }
+
+        /* Ensure content is above orbs */
+        .container-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Auth Header with Toggle */
+        .auth-header {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            z-index: 1000;
+        }
+
+        /* API Toggle Container */
+        .api-toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: linear-gradient(145deg,
+                rgba(17, 24, 39, 0.95) 0%,
+                rgba(30, 41, 59, 0.85) 100%);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            border-radius: 50px;
+            padding: 0.5rem 1rem;
+            backdrop-filter: blur(25px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            display: inline-block;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #7f1d1d, #991b1b);
+            border-radius: 26px;
+            transition: 0.3s;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 4px;
+            bottom: 4px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        input:checked + .toggle-slider {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.5);
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        .toggle-labels {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+        }
+
+        .toggle-label {
+            font-size: 0.7rem;
+            color: #fca5a5;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-label.inactive {
+            color: #64748b;
+            font-weight: 400;
+        }
+
+        /* Auth Button */
+        .auth-btn {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .user-info {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(100, 116, 139, 0.3);
+            border-radius: 12px;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            color: white;
+        }
+
+        .user-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #f1f5f9;
+        }
+
+        .user-email {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .logout-btn {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        /* Auth Modal */
+        .auth-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .auth-modal.active {
+            display: flex;
+        }
+
+        .auth-modal-content {
+            background: #0d1117;
+            border: 2px solid rgba(59, 130, 246, 0.3);
+            border-radius: 20px;
+            padding: 2rem;
+            max-width: 450px;
+            width: 90%;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .auth-modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(239, 68, 68, 0.2);
+            border: none;
+            color: #ef4444;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .auth-modal-close:hover {
+            background: rgba(239, 68, 68, 0.3);
+            transform: rotate(90deg);
+        }
+
+        .auth-modal-title {
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Header Section */
+        .header {
+            text-align: center;
+            padding: 8rem 2rem 4rem;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .title {
+            font-size: 4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6, #14b8a6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            color: #ffffff;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3);
+        }
+
+        .tagline {
+            margin-top: 1.5rem;
+            height: 2rem;
+        }
+
+        .typewriter {
+            font-size: 1.1rem;
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+
+        /* Model Selection */
+        .model-selection {
+            max-width: 600px;
+            margin: 0 auto 2rem auto;
+            text-align: center;
+            animation: fadeIn 0.8s ease-out 0.4s both;
+        }
+
+        .model-label {
+            display: block;
+            color: #f1f5f9;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .model-dropdown {
+            width: 100%;
+            max-width: 400px;
+            padding: 0.9rem 1.2rem;
+            background: #0d1117;
+            border: 2px solid transparent;
+            border-radius: 15px;
+            color: #f1f5f9;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+            position: relative;
+            background-clip: padding-box;
+        }
+
+        .model-dropdown::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(90deg, 
+                #3b82f6, #8b5cf6, #14b8a6, #eab308, #3b82f6);
+            background-size: 300% 300%;
+            border-radius: 15px;
+            z-index: -1;
+            animation: borderFlow 5s linear infinite;
+        }
+
+        @keyframes borderFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .model-dropdown:hover {
+            border-color: rgba(220, 38, 38, 0.6);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(220, 38, 38, 0.3);
+        }
+
+        .model-dropdown:focus {
+            border-color: rgba(220, 38, 38, 0.8);
+            box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.15);
+        }
+
+        .model-dropdown option {
+            background: #1e293b;
+            color: #f1f5f9;
+            padding: 0.5rem;
+        }
+
+        /* Search Section */
+        .search-section {
+            max-width: 800px;
+            margin: 0 auto 3rem;
+            padding: 0 2rem;
+            animation: fadeIn 0.8s ease-out 0.2s both;
+        }
+
+        .search-container {
+            position: relative;
+            background: #0d1117;
+            border-radius: 20px;
+            padding: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-container::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(90deg, 
+                #3b82f6, #8b5cf6, #14b8a6, #eab308, #3b82f6);
+            background-size: 300% 300%;
+            border-radius: 20px;
+            z-index: -1;
+            animation: borderGlow 6s linear infinite;
+        }
+
+        @keyframes borderGlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .search-container:hover {
+            border-color: rgba(220, 38, 38, 0.6);
+            box-shadow: 0 25px 70px rgba(220, 38, 38, 0.25);
+        }
+
+        .search-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #f1f5f9;
+            font-size: 1.1rem;
+            padding: 0.5rem;
+            padding-right: 80px;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            min-height: 60px;
+            resize: none;
+        }
+
+        .search-input::placeholder {
+            color: #64748b;
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.5);
+            overflow: hidden;
+        }
+
+        .search-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .search-btn:hover::before {
+            left: 100%;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-50%) scale(1.08);
+            box-shadow: 0 15px 45px rgba(59, 130, 246, 0.7);
+        }
+
+        .search-btn:active {
+            transform: translateY(-50%) scale(1.02);
+        }
+
+        /* Templates Section */
+        .templates-section {
+            max-width: 1400px;
+            margin: 3rem auto;
+            padding: 0 2rem;
+            animation: fadeIn 1s ease-out 0.6s both;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-align: center;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6, #14b8a6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2rem;
+        }
+
+        /* Theme Filter Pills */
+        .theme-selector {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+        }
+
+        .theme-pill {
+            background: linear-gradient(145deg,
+                rgba(15, 23, 42, 0.9) 0%,
+                rgba(30, 27, 75, 0.8) 100%);
+            border: 2px solid rgba(220, 38, 38, 0.3);
+            color: #f1f5f9;
+            padding: 0.7rem 1.5rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(25px);
+        }
+
+        .theme-pill:hover {
+            border-color: rgba(220, 38, 38, 0.6);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(220, 38, 38, 0.3);
+        }
+
+        .theme-pill.active {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            border-color: #dc2626;
+            box-shadow: 0 10px 30px rgba(220, 38, 38, 0.4);
+        }
+
+        /* Templates Grid */
+        .templates-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-bottom: 8rem;
+        }
+
+        .template-card {
+            background: linear-gradient(145deg,
+                rgba(15, 23, 42, 0.9) 0%,
+                rgba(30, 27, 75, 0.8) 100%);
+            border: 1px solid rgba(220, 38, 38, 0.25);
+            border-radius: 24px;
+            padding: 2rem;
+            text-align: left;
+            backdrop-filter: blur(25px);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+        }
+
+        .template-card:hover {
+            transform: translateY(-12px) scale(1.03);
+            box-shadow: 0 30px 80px rgba(220, 38, 38, 0.35);
+            border-color: rgba(220, 38, 38, 0.6);
+        }
+
+        .template-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .template-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+        }
+
+        .template-badge.healthcare {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+        }
+
+        .template-badge.fintech {
+            background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+            color: white;
+        }
+
+        .template-badge.innovation {
+            background: linear-gradient(135deg, #3b82f6, #60a5fa);
+            color: white;
+        }
+
+        .template-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .template-description {
+            color: #cbd5e1;
+            line-height: 1.7;
+            margin-bottom: 1.2rem;
+            font-size: 0.95rem;
+        }
+
+        .template-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .tag {
+            background: rgba(220, 38, 38, 0.2);
+            border: 1px solid rgba(220, 38, 38, 0.4);
+            color: #fca5a5;
+            padding: 0.3rem 0.7rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .security-level {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .security-stars {
+            color: #fbbf24;
+            font-size: 0.9rem;
+        }
+
+        .security-text {
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .view-details-btn {
+            width: 100%;
+            background: linear-gradient(135deg,
+                rgba(220, 38, 38, 0.2) 0%,
+                rgba(220, 38, 38, 0.4) 100%);
+            border: 1px solid rgba(220, 38, 38, 0.4);
+            color: #fca5a5;
+            padding: 0.8rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .view-details-btn:hover {
+            background: linear-gradient(135deg,
+                rgba(220, 38, 38, 0.4) 0%,
+                rgba(220, 38, 38, 0.6) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+        }
+
+        /* File Upload Section */
+        .file-upload-section {
+            max-width: 1400px;
+            margin: 4rem auto;
+            padding: 0 2rem 4rem;
+            animation: fadeIn 1s ease-out 0.8s both;
+        }
+
+        .upload-container {
+            background: #0d1117;
+            border-radius: 25px;
+            padding: 3rem;
+            position: relative;
+        }
+
+        .upload-container::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            background: linear-gradient(135deg, 
+                #3b82f6, #8b5cf6, #14b8a6, #eab308, #3b82f6);
+            background-size: 400% 400%;
+            border-radius: 25px;
+            z-index: -1;
+            animation: borderPulse 10s ease infinite;
+        }
+
+        @keyframes borderPulse {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .upload-title {
+            font-size: 2rem;
+            font-weight: 800;
+            text-align: center;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6, #14b8a6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2rem;
+        }
+
+        .upload-dropzone {
+            border-radius: 20px;
+            padding: 5rem 2rem;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            background: #0d1117;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-dropzone::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                repeating-linear-gradient(0deg, rgba(59, 130, 246, 0.05) 0px, transparent 1px, transparent 40px, rgba(59, 130, 246, 0.05) 41px),
+                repeating-linear-gradient(90deg, rgba(59, 130, 246, 0.05) 0px, transparent 1px, transparent 40px, rgba(59, 130, 246, 0.05) 41px);
+            border-radius: 20px;
+        }
+
+        .upload-dropzone::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(90deg, 
+                #3b82f6, #8b5cf6, #14b8a6, #eab308, #3b82f6);
+            background-size: 300% 300%;
+            border-radius: 20px;
+            animation: borderFlow 8s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .upload-dropzone:hover {
+            transform: translateY(-5px);
+        }
+
+        .upload-dropzone:hover::before {
+            background-image: 
+                repeating-linear-gradient(0deg, rgba(59, 130, 246, 0.15) 0px, transparent 1px, transparent 40px, rgba(59, 130, 246, 0.15) 41px),
+                repeating-linear-gradient(90deg, rgba(59, 130, 246, 0.15) 0px, transparent 1px, transparent 40px, rgba(59, 130, 246, 0.15) 41px);
+        }
+
+        .upload-dropzone:hover .upload-icon {
+            transform: translateY(-15px) rotate(5deg) scale(1.15);
+        }
+
+        .upload-dropzone.dragover {
+            transform: translateY(-8px) scale(1.02);
+        }
+
+        .upload-dropzone.dragover::before {
+            background-image: 
+                repeating-linear-gradient(0deg, rgba(59, 130, 246, 0.25) 0px, transparent 1px, transparent 40px, rgba(59, 130, 246, 0.25) 41px),
+                repeating-linear-gradient(90deg, rgba(59, 130, 246, 0.25) 0px, transparent 1px, transparent 40px, rgba(59, 130, 246, 0.25) 41px);
+        }
+
+        .upload-dropzone.dragover::after {
+            animation-duration: 3s;
+        }
+
+        .upload-icon {
+            font-size: 5rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: inline-block;
+            filter: drop-shadow(0 0 30px rgba(59, 130, 246, 0.6));
+            animation: floatIcon 3s ease-in-out infinite;
+        }
+
+        @keyframes floatIcon {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .upload-text {
+            font-size: 1.5rem;
+            color: #ffffff;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+            letter-spacing: -0.02em;
+            text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3);
+        }
+
+        .upload-subtext {
+            font-size: 1rem;
+            color: #cbd5e1;
+            margin-bottom: 2rem;
+            font-weight: 500;
+        }
+
+        .upload-btn {
+            background: transparent;
+            color: #60a5fa;
+            padding: 1.2rem 3rem;
+            border: 2px solid transparent;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+
+        .upload-btn::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(90deg, 
+                #3b82f6, #8b5cf6, #14b8a6, #eab308, #3b82f6);
+            background-size: 300% 300%;
+            border-radius: 15px;
+            z-index: -1;
+            animation: borderFlow 6s linear infinite;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            color: #93c5fd;
+            text-shadow: 0 0 20px rgba(59, 130, 246, 0.8);
+        }
+
+        .file-list {
+            margin-top: 3rem;
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .file-item {
+            background: transparent;
+            border: 2px solid transparent;
+            border-radius: 15px;
+            padding: 1.5rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .file-item::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(90deg, 
+                #3b82f6, #8b5cf6, #14b8a6, #3b82f6);
+            background-size: 200% 200%;
+            border-radius: 15px;
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        .file-item:hover {
+            transform: translateX(10px);
+        }
+
+        .file-item:hover::before {
+            animation: borderFlow 4s linear infinite;
+            opacity: 1;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .file-icon {
+            font-size: 2.5rem;
+            filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.5));
+        }
+
+        .file-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .file-name {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .file-size {
+            color: #cbd5e1;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .file-status {
+            margin-top: 0.3rem;
+            line-height: 1.4;
+        }
+
+        .file-remove {
+            background: transparent;
+            border: 2px solid transparent;
+            color: #ef4444;
+            padding: 0.6rem 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .file-remove::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(90deg, #ef4444, #dc2626, #ef4444);
+            background-size: 200% 200%;
+            border-radius: 10px;
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        .file-remove:hover {
+            color: #fca5a5;
+            transform: scale(1.08);
+        }
+
+        .file-remove:hover::before {
+            animation: borderFlow 3s linear infinite;
+            opacity: 1;
+        }
+
+        /* Document Search Section */
+        .doc-search-section {
+            max-width: 1400px;
+            margin: 4rem auto;
+            padding: 0 2rem 4rem;
+            animation: fadeIn 1s ease-out 0.9s both;
+        }
+
+        .search-container {
+            background: #0d1117;
+            border-radius: 25px;
+            padding: 3rem;
+            position: relative;
+        }
+
+        .search-container::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            background: linear-gradient(135deg, 
+                #14b8a6, #06b6d4, #8b5cf6, #3b82f6, #14b8a6);
+            background-size: 400% 400%;
+            border-radius: 25px;
+            z-index: -1;
+            animation: borderPulse 10s ease infinite;
+        }
+
+        .search-title {
+            font-size: 2rem;
+            font-weight: 800;
+            text-align: center;
+            background: linear-gradient(135deg, #14b8a6, #06b6d4, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2rem;
+        }
+
+        .search-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .search-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .search-label {
+            color: #94a3b8;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .search-text-input {
+            background: rgba(30, 41, 59, 0.8);
+            color: #f1f5f9;
+            border: 2px solid rgba(100, 116, 139, 0.3);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .search-text-input:focus {
+            outline: none;
+            border-color: #14b8a6;
+            box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1);
+        }
+
+        .search-btn-primary {
+            background: linear-gradient(135deg, #14b8a6, #06b6d4);
+            color: #ffffff;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .search-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(20, 184, 166, 0.3);
+        }
+
+        .search-btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .search-result {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 12px;
+            border: 2px solid rgba(20, 184, 166, 0.3);
+        }
+
+        .search-result-success {
+            color: #22c55e;
+        }
+
+        .search-result-error {
+            color: #ef4444;
+        }
+
+        /* Dictionary Insert Section */
+        .dict-insert-section {
+            max-width: 1400px;
+            margin: 4rem auto;
+            padding: 0 2rem 4rem;
+            animation: fadeIn 1s ease-out 1s both;
+        }
+
+        .dict-container {
+            background: #0d1117;
+            border-radius: 25px;
+            padding: 3rem;
+            position: relative;
+        }
+
+        .dict-container::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            background: linear-gradient(135deg, 
+                #eab308, #f59e0b, #8b5cf6, #ec4899, #eab308);
+            background-size: 400% 400%;
+            border-radius: 25px;
+            z-index: -1;
+            animation: borderPulse 10s ease infinite;
+        }
+
+        .dict-title {
+            font-size: 2rem;
+            font-weight: 800;
+            text-align: center;
+            background: linear-gradient(135deg, #eab308, #f59e0b, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2rem;
+        }
+
+        .dict-pairs-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .dict-pair {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .dict-input {
+            flex: 1;
+            background: rgba(30, 41, 59, 0.8);
+            color: #f1f5f9;
+            border: 2px solid rgba(100, 116, 139, 0.3);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .dict-input:focus {
+            outline: none;
+            border-color: #eab308;
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.1);
+        }
+
+        .dict-remove-btn {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 2px solid rgba(239, 68, 68, 0.3);
+            padding: 0.8rem 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .dict-remove-btn:hover {
+            background: rgba(239, 68, 68, 0.3);
+            transform: scale(1.05);
+        }
+
+        .dict-add-btn {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+            border: 2px solid rgba(34, 197, 94, 0.3);
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .dict-add-btn:hover {
+            background: rgba(34, 197, 94, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .dict-submit-btn {
+            background: linear-gradient(135deg, #eab308, #f59e0b);
+            color: #ffffff;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .dict-submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(234, 179, 8, 0.3);
+        }
+
+        .dict-submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2.5rem;
+            }
+            
+            .templates-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .auth-header {
+                flex-direction: column;
+                top: 0.5rem;
+                right: 0.5rem;
+            }
+            
+            .api-toggle-container {
+                padding: 0.4rem 0.8rem;
+            }
+
+            .upload-dropzone {
+                padding: 3rem 1rem;
+            }
+        }
+
+        /* Loading State */
+        .loading {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <!-- Dynamic Gradient Waves Background -->
+    <div class="orb-container">
+        <div class="wave wave1"></div>
+        <div class="wave wave2"></div>
+        <div class="wave wave3"></div>
+        <div class="wave wave4"></div>
+    </div>
+
+    <div class="container-wrapper">
+    <!-- Auth Header -->
+    <div class="auth-header">
+        <!-- Auth Button/User Info -->
+        <div id="authContainer">
+            <button class="auth-btn" id="loginBtn" onclick="showAuthModal()">
+                🔐 Login / Sign Up
+            </button>
+            <div class="user-info" id="userInfo" style="display: none;">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <div class="user-details">
+                    <div class="user-name" id="userName">User</div>
+                    <div class="user-email" id="userEmail">user@example.com</div>
+                </div>
+                <button class="logout-btn" onclick="handleLogout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div class="auth-modal" id="authModal">
+        <div class="auth-modal-content">
+            <button class="auth-modal-close" onclick="closeAuthModal()">✕</button>
+            <h2 class="auth-modal-title">🔐 Sign In or Sign Up</h2>
+            <descope-wc 
+                project-id="P32OxoFpY0ihVvncEbabQARqzw8I"
+                flow-id="sign-up-or-in"
+                theme="dark"
+            ></descope-wc>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <h1 class="title">CyborgDB</h1>
+        <h2 class="subtitle">Build AI Solutions Impervious To Vector Inversion</h2>
+        <div class="tagline">
+            <span class="typewriter" id="tagline-text"></span>
+        </div>
+    </div>
+
+    <!-- Model Selection -->
+    <div class="model-selection">
+        <label class="model-label"> Select AI Model</label>
+        <select id="model-select" class="model-dropdown">
+            <option value="groq-mixtral-8x7b" selected>Groq - Mixtral 8x7B</option>
+            <option value="claude-3-sonnet">Claude 3 Sonnet</option>
+            <option value="claude-3-opus">Claude 3 Opus</option>
+            <option value="gpt-4-turbo">GPT-4 Turbo</option>
+            <option value="gpt-4o">GPT-4o</option>
+            <option value="llama-3-70b">LLaMA 3 70B</option>
+            <option value="gemini-pro">Gemini Pro</option>
+        </select>
+    </div>
+
+    <!-- Search Section -->
+    <div class="search-section">
+        <div class="search-container">
+            <!-- API Toggle -->
+            <div class="api-toggle-container" style="position: absolute; top: 10px; right: 10px; z-index: 10;">
+                <label class="toggle-switch">
+                    <input type="checkbox" id="api-toggle">
+                    <span class="toggle-slider"></span>
+                </label>
+                <div class="toggle-labels">
+                    <span class="toggle-label inactive" id="toggle-prod">Raw Data</span>
+                    <span class="toggle-label" id="toggle-test">Prune Data</span>
+                </div>
+            </div>
+            
+            <textarea 
+                class="search-input" 
+                id="searchInput" 
+                placeholder="Ask about encrypted vector search use cases, CyborgDB implementation, or security concerns..."
+                rows="3"
+            ></textarea>
+            <button class="search-btn" id="search-btn" onclick="handleSearch()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="11" cy="11" r="7" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M20 20L16.5 16.5" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Templates Section -->
+    <section class="templates-section">
+        <h2 class="section-title">🎯 Explore Use Case Templates</h2>
+        
+        <!-- Theme Selector Pills -->
+        <div class="theme-selector">
+            <button class="theme-pill active" data-theme="all">All Templates</button>
+            <button class="theme-pill" data-theme="healthcare">🏥 Healthcare</button>
+            <button class="theme-pill" data-theme="fintech">💰 FinTech</button>
+            <button class="theme-pill" data-theme="innovation">💡 Open Innovation</button>
+        </div>
+        
+        <!-- Templates Grid -->
+        <div class="templates-grid" id="templates-grid">
+            <!-- Healthcare Templates -->
+            <div class="template-card" data-theme="healthcare">
+                <div class="template-icon">🏥</div>
+                <div class="template-badge healthcare">Healthcare</div>
+                <h3 class="template-title">HIPAA-Compliant Medical Chatbot</h3>
+                <p class="template-description">Query patient records with encrypted embeddings while maintaining HIPAA compliance</p>
+                <div class="template-tags">
+                    <span class="tag">HIPAA</span>
+                    <span class="tag">RAG</span>
+                    <span class="tag">Healthcare</span>
+                </div>
+                <div class="security-level">
+                    <span class="security-stars">⭐⭐⭐⭐⭐</span>
+                    <span class="security-text">Critical Security</span>
+                </div>
+                <button class="view-details-btn" onclick="loadTemplate('hipaa-chatbot')">
+                    View Details →
+                </button>
+            </div>
+
+            <div class="template-card" data-theme="healthcare">
+                <div class="template-icon">🩺</div>
+                <div class="template-badge healthcare">Healthcare</div>
+                <h3 class="template-title">Clinical Decision Support</h3>
+                <p class="template-description">Query patient histories without exposing PHI for clinical recommendations</p>
+                <div class="template-tags">
+                    <span class="tag">EHR</span>
+                    <span class="tag">FHIR</span>
+                    <span class="tag">Encrypted</span>
+                </div>
+                <div class="security-level">
+                    <span class="security-stars">⭐⭐⭐⭐⭐</span>
+                    <span class="security-text">Critical Security</span>
+                </div>
+                <button class="view-details-btn" onclick="loadTemplate('clinical-support')">
+                    View Details →
+                </button>
+            </div>
+
+            <!-- FinTech Templates -->
+            <div class="template-card" data-theme="fintech">
+                <div class="template-icon">🚨</div>
+                <div class="template-badge fintech">FinTech</div>
+                <h3 class="template-title">Real-Time Fraud Detection</h3>
+                <p class="template-description">Detect patterns with encrypted transaction data in sub-milliseconds</p>
+                <div class="template-tags">
+                    <span class="tag">Real-time</span>
+                    <span class="tag">Fraud</span>
+                    <span class="tag">Finance</span>
+                </div>
+                <div class="security-level">
+                    <span class="security-stars">⭐⭐⭐⭐⭐</span>
+                    <span class="security-text">Critical Security</span>
+                </div>
+                <button class="view-details-btn" onclick="loadTemplate('fraud-detection')">
+                    View Details →
+                </button>
+            </div>
+
+            <div class="template-card" data-theme="fintech">
+                <div class="template-icon">💰</div>
+                <div class="template-badge fintech">FinTech</div>
+                <h3 class="template-title">Money Laundering Detection</h3>
+                <p class="template-description">Encrypted customer profiles for AML compliance and risk assessment</p>
+                <div class="template-tags">
+                    <span class="tag">AML</span>
+                    <span class="tag">KYC</span>
+                    <span class="tag">Compliance</span>
+                </div>
+                <div class="security-level">
+                    <span class="security-stars">⭐⭐⭐⭐⭐</span>
+                    <span class="security-text">Critical Security</span>
+                </div>
+                <button class="view-details-btn" onclick="loadTemplate('money-laundering')">
+                    View Details →
+                </button>
+            </div>
+
+            <!-- Open Innovation Templates -->
+            <div class="template-card" data-theme="innovation">
+                <div class="template-icon">🏢</div>
+                <div class="template-badge innovation">Open Innovation</div>
+                <h3 class="template-title">Multi-tenant B2B SaaS</h3>
+                <p class="template-description">Document search with cryptographic isolation between tenants</p>
+                <div class="template-tags">
+                    <span class="tag">SaaS</span>
+                    <span class="tag">Multi-tenant</span>
+                    <span class="tag">Enterprise</span>
+                </div>
+                <div class="security-level">
+                    <span class="security-stars">⭐⭐⭐⭐⭐</span>
+                    <span class="security-text">Critical Security</span>
+                </div>
+                <button class="view-details-btn" onclick="loadTemplate('b2b-saas')">
+                    View Details →
+                </button>
+            </div>
+
+            <div class="template-card" data-theme="innovation">
+                <div class="template-icon">⚖️</div>
+                <div class="template-badge innovation">Open Innovation</div>
+                <h3 class="template-title">Legal Tech Platform</h3>
+                <p class="template-description">Attorney-client privileged communications with encrypted search</p>
+                <div class="template-tags">
+                    <span class="tag">Legal</span>
+                    <span class="tag">M&A</span>
+                    <span class="tag">Contracts</span>
+                </div>
+                <div class="security-level">
+                    <span class="security-stars">⭐⭐⭐⭐⭐</span>
+                    <span class="security-text">Critical Security</span>
+                </div>
+                <button class="view-details-btn" onclick="loadTemplate('legal-tech')">
+                    View Details →
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- File Upload Section -->
+    <section class="file-upload-section">
+        <div class="upload-container">
+            <h2 class="upload-title">📁 Upload Your Documents</h2>
+            
+            <div class="document-type-selector" style="margin-bottom: 20px; text-align: center;">
+                <label style="color: #94a3b8; font-weight: 500; margin-right: 10px;">Document Type:</label>
+                <select id="documentType" style="padding: 10px 20px; background: rgba(30, 41, 59, 0.8); color: #f1f5f9; border: 1px solid rgba(100, 116, 139, 0.3); border-radius: 8px; font-size: 14px; cursor: pointer;">
+                    <option value="other document" selected>Other Document</option>
+                    <option value="aadhar card">Aadhar Card</option>
+                    <option value="pan card">PAN Card</option>
+                    <option value="passport">Passport</option>
+                    <option value="voter id">Voter ID</option>
+                    <option value="driving license">Driving License</option>
+                    <option value="utility bill">Utility Bill</option>
+                    <option value="bank statement">Bank Statement</option>
+                </select>
+            </div>
+            
+            <div class="upload-dropzone" id="dropzone">
+                <div class="upload-icon">📤</div>
+                <p class="upload-text">Drag & Drop files here</p>
+                <p class="upload-subtext">or click to browse • Supports PDF, TXT, CSV, JSON, DOCX</p>
+                <input type="file" id="fileInput" multiple style="display: none;" accept=".pdf,.txt,.csv,.json,.docx,.doc">
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    Choose Files
+                </button>
+            </div>
+
+            <div class="file-list" id="fileList">
+                <!-- Uploaded files will appear here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Document Search Section -->
+    <section class="doc-search-section">
+        <div class="search-container">
+            <h2 class="search-title">🔍 Search Documents</h2>
+            
+            <div class="search-form">
+                <div class="search-input-group">
+                    <label class="search-label" for="searchText">Search Query</label>
+                    <input 
+                        type="text" 
+                        id="searchText" 
+                        class="search-text-input" 
+                        placeholder="Enter text to search (e.g., address, name, ID number)..."
+                    >
+                </div>
+
+                <div class="search-input-group">
+                    <label class="search-label" for="searchDocType">Document Type</label>
+                    <select id="searchDocType" class="search-text-input" style="cursor: pointer;">
+                        <option value="aadhar card">Aadhar Card</option>
+                        <option value="pan card">PAN Card</option>
+                        <option value="passport">Passport</option>
+                        <option value="voter id">Voter ID</option>
+                        <option value="driving license">Driving License</option>
+                        <option value="utility bill">Utility Bill</option>
+                        <option value="bank statement">Bank Statement</option>
+                        <option value="other" selected>Other Document</option>
+                    </select>
+                </div>
+
+                <button class="search-btn-primary" id="searchDocBtn" onclick="searchDocument()">
+                    <span id="searchBtnText">🔍 Search & Download</span>
+                </button>
+            </div>
+
+            <div id="searchResult" style="display: none;"></div>
+        </div>
+    </section>
+
+    <!-- Dictionary Insert Section -->
+    <section class="dict-insert-section">
+        <div class="dict-container">
+            <h2 class="dict-title">📚 Insert Dictionary</h2>
+            
+            <div id="dictPairsContainer" class="dict-pairs-container">
+                <!-- Dynamic key-value pairs will be added here -->
+                <div class="dict-pair">
+                    <input type="text" class="dict-input" placeholder="Key (e.g., ram, phone number)" data-type="key">
+                    <input type="text" class="dict-input" placeholder="Value (e.g., name_1, phone_token_1)" data-type="value">
+                    <button class="dict-remove-btn" onclick="removeDictPair(this)" style="visibility: hidden;">✕ Remove</button>
+                </div>
+            </div>
+
+            <button class="dict-add-btn" onclick="addDictPair()">
+                ➕ Add More
+            </button>
+
+            <button class="dict-submit-btn" id="dictSubmitBtn" onclick="submitDictionary()">
+                <span id="dictBtnText">💾 Insert Dictionary</span>
+            </button>
+
+            <div id="dictResult" style="display: none;"></div>
+        </div>
+    </section>
+
+    </div> <!-- Close container-wrapper -->
+
+    <script>
+        // Template Queries Database
+        const templateQueries = {
+            'hipaa-chatbot': 'Explain how to build a HIPAA-compliant medical chatbot using CyborgDB encrypted vector search. Include data pipeline, embedding generation, secure storage, and retrieval workflow for patient records.',
+            'clinical-support': 'How do I implement a Clinical Decision Support system with CyborgDB? Show how to query encrypted patient histories without exposing PHI, including FHIR integration and real-time recommendations.',
+            'medical-literature': 'Design a medical literature search engine with CyborgDB encrypted vector search. Include semantic search over clinical trial data, research papers, and medical guidelines while maintaining data privacy.',
+            'symptom-checker': 'Create a symptom checker application using CyborgDB where patient symptoms are encrypted before embedding generation. Explain how vector inversion attacks cannot reconstruct patient information.',
+            'insurance-claims': 'Build an insurance claims processing assistant with CyborgDB. Show encrypted member data handling, claims similarity matching, and HIPAA compliance throughout the workflow.',
+            'drug-interaction': 'Implement a drug interaction checker using CyborgDB encrypted vector search. Include patient medication history encryption, interaction pattern matching, and secure prescription analysis.',
+            'fraud-detection': 'How do I implement real-time fraud detection with CyborgDB? Show feature extraction from transactions, encrypted indexing, fraud pattern detection at sub-millisecond latency, and PCI-DSS compliance.',
+            'anomaly-detection': 'Design a transaction anomaly detection system using CyborgDB. Explain encrypted behavioral analysis, baseline establishment, and real-time anomaly scoring without exposing customer financial history.',
+            'account-takeover': 'Create an account takeover prevention system with CyborgDB encrypted vector search. Include behavioral biometric analysis, device fingerprinting, and real-time risk assessment with encrypted user profiles.',
+            'money-laundering': 'Build an AML/money laundering detection platform using CyborgDB. Show encrypted customer profile analysis, transaction network patterns, and compliance reporting while maintaining data privacy.',
+            'credit-risk': 'Implement a credit risk modeling system with CyborgDB. Include encrypted borrower financial data processing, creditworthiness assessment, and fair lending compliance with privacy preservation.',
+            'kyc-screening': 'Design a KYC/AML screening platform using CyborgDB encrypted vector search. Show customer identity verification, sanctions list matching, and PEP screening without storing plaintext PII.',
+            'payment-routing': 'Create a payment routing optimization system with CyborgDB. Include encrypted transaction pattern analysis, success rate prediction, and intelligent routing decisions at scale.',
+            'b2b-saas': 'Build a multi-tenant B2B SaaS document search platform with CyborgDB. Explain cryptographic tenant isolation, separate encryption keys per tenant, and mathematically provable data separation.',
+            'legal-tech': 'Design a legal tech platform for attorney-client communications using CyborgDB. Include M&A due diligence, contract analysis, and privileged document search with end-to-end encryption.',
+            'hr-recruiting': 'Create an HR/recruiting candidate matching system with CyborgDB. Show encrypted resume processing, skill matching, and salary negotiation without exposing candidate personal information.',
+            'supply-chain': 'Build a supply chain optimization platform using CyborgDB encrypted vector search. Include vendor contract analysis, pricing intelligence, and procurement recommendations with competitive data protection.',
+            'ecommerce-recs': 'Implement an e-commerce recommendation engine with CyborgDB. Explain privacy-preserving personalization where user browsing history and preferences remain encrypted, with behavioral pattern matching.',
+            'gov-intelligence': 'Design a government intelligence analysis platform with CyborgDB. Show inter-agency secure data sharing, classification level enforcement, and cryptographic access controls for sensitive intelligence data.'
+        };
+
+        // API Toggle Handler
+        const apiToggle = document.getElementById('api-toggle');
+        const toggleProd = document.getElementById('toggle-prod');
+        const toggleTest = document.getElementById('toggle-test');
+
+        apiToggle.addEventListener('change', function() {
+            if (this.checked) {
+                toggleProd.classList.remove('inactive');
+                toggleTest.classList.add('inactive');
+                console.log('✅ Switched to Raw Data');
+            } else {
+                toggleProd.classList.add('inactive');
+                toggleTest.classList.remove('inactive');
+                console.log('✅ Switched to Prune Data');
+            }
+        });
+
+        // Theme Filter
+        document.querySelectorAll('.theme-pill').forEach(pill => {
+            pill.addEventListener('click', function() {
+                document.querySelectorAll('.theme-pill').forEach(p => p.classList.remove('active'));
+                this.classList.add('active');
+                
+                const theme = this.dataset.theme;
+                const cards = document.querySelectorAll('.template-card');
+                
+                cards.forEach(card => {
+                    if (theme === 'all' || card.dataset.theme === theme) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // Load Template
+        function loadTemplate(templateId) {
+            const query = templateQueries[templateId] || '';
+            document.getElementById('searchInput').value = query;
+            document.getElementById('searchInput').focus();
+            
+            // Scroll to search box
+            document.querySelector('.search-section').scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center' 
+            });
+        }
+
+        // Search Handler
+        async function handleSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            const model = document.getElementById('model-select').value;
+            
+            if (!query) {
+                // Show inline error instead of alert
+                const searchInput = document.getElementById('searchInput');
+                searchInput.style.border = '2px solid #ef4444';
+                searchInput.placeholder = '⚠️ Please enter a query or select a template';
+                setTimeout(() => {
+                    searchInput.style.border = '';
+                    searchInput.placeholder = 'Ask about encrypted vector search use cases, CyborgDB implementation, or security concerns...';
+                }, 3000);
+                return;
+            }
+            
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('🚀 MAIN QUERY API CALL');
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('🤖 Model:', model);
+            console.log('📝 Query:', query);
+            console.log('🔗 Endpoint:', '/api/query');
+            console.log('📦 Payload:', JSON.stringify({ 
+                model: model,
+                query: query 
+            }, null, 2));
+            
+            // Show loading state
+            const searchBtn = document.getElementById('search-btn');
+            const originalBtnContent = searchBtn.innerHTML;
+            searchBtn.innerHTML = '⏳';
+            searchBtn.disabled = true;
+            document.body.classList.add('loading');
+            
+            try {
+                const response = await fetch('/api/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        model: model,
+                        query: query 
+                    })
+                });
+                
+                console.log('📡 Response Status:', response.status, response.statusText);
+                
+                const data = await response.json();
+                console.log('✅ Response Data:', JSON.stringify(data, null, 2));
+                console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
+                
+                if (data.success) {
+                    // Display results inline or redirect
+                    console.log('📊 Original Query:', data.original_query);
+                    console.log('🔒 Filtered Query:', data.filtered_query);
+                    console.log('📈 NER Metadata:', data.ner_metadata);
+                    console.log('💬 Response:', data.response);
+                    
+                    // Store in sessionStorage for results page
+                    sessionStorage.setItem('cyborgResult', JSON.stringify(data));
+                    sessionStorage.setItem('cyborgQuery', query);
+                    sessionStorage.setItem('cyborgModel', model);
+                    sessionStorage.setItem('originalQuery', data.original_query);
+                    sessionStorage.setItem('filteredQuery', data.filtered_query);
+                    sessionStorage.setItem('nerMetadata', JSON.stringify(data.ner_metadata));
+                    
+                    // Redirect to results
+                    window.location.href = `/analyze?query=${encodeURIComponent(query)}`;
+                } else {
+                    // Show inline error
+                    const errorMsg = data.error || 'Unknown error occurred';
+                    const searchInput = document.getElementById('searchInput');
+                    searchInput.value = `❌ Error: ${errorMsg}`;
+                    searchInput.style.color = '#ef4444';
+                    setTimeout(() => {
+                        searchInput.value = query;
+                        searchInput.style.color = '';
+                    }, 5000);
+                }
+            } catch (error) {
+                console.error('❌ Search error:', error);
+                // Show inline error instead of alert
+                const errorMsg = error.message.includes('Failed to fetch') 
+                    ? 'Cannot connect to server. Please check if the API server is running.'
+                    : error.message;
+                const searchInput = document.getElementById('searchInput');
+                searchInput.value = `❌ ${errorMsg}`;
+                searchInput.style.color = '#ef4444';
+                setTimeout(() => {
+                    searchInput.value = query;
+                    searchInput.style.color = '';
+                }, 5000);
+            } finally {
+                searchBtn.innerHTML = originalBtnContent;
+                searchBtn.disabled = false;
+                document.body.classList.remove('loading');
+            }
+        }
+
+        // Enter key handler
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSearch();
+            }
+        });
+
+        // Typewriter effect
+        const taglines = [
+            "Sub-millisecond encrypted queries at billion-vector scale",
+            "Encryption-in-use for vector search",
+            "No security vs performance trade-off",
+            "Handle sensitive data without vulnerabilities",
+            "Cryptographic isolation for multi-tenant systems"
+        ];
+        
+        let taglineIndex = 0;
+        let charIndex = 0;
+        const taglineElement = document.getElementById('tagline-text');
+        
+        function typeWriter() {
+            if (charIndex < taglines[taglineIndex].length) {
+                taglineElement.textContent += taglines[taglineIndex].charAt(charIndex);
+                charIndex++;
+                setTimeout(typeWriter, 50);
+            } else {
+                setTimeout(() => {
+                    taglineElement.textContent = '';
+                    charIndex = 0;
+                    taglineIndex = (taglineIndex + 1) % taglines.length;
+                    setTimeout(typeWriter, 500);
+                }, 3000);
+            }
+        }
+        
+        setTimeout(typeWriter, 1000);
+
+        // File Upload Functionality
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        let uploadedFiles = [];
+
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // Highlight drop zone when dragging over it
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, () => {
+                dropzone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, () => {
+                dropzone.classList.remove('dragover');
+            }, false);
+        });
+
+        // Handle dropped files
+        dropzone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        });
+
+        // Handle file input change
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            [...files].forEach(file => {
+                uploadedFiles.push(file);
+                displayFile(file);
+                uploadFileToAPI(file);
+            });
+        }
+
+        function displayFile(file) {
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-item';
+            fileItem.id = `file-${file.name.replace(/[^a-zA-Z0-9]/g, '_')}`;
+            fileItem.innerHTML = `
+                <div class="file-info">
+                    <span class="file-icon">${getFileIcon(file.name)}</span>
+                    <div class="file-details">
+                        <span class="file-name">${file.name}</span>
+                        <span class="file-size">${formatFileSize(file.size)}</span>
+                        <span class="file-status" style="color: #facc15; font-size: 12px;">⏳ Uploading...</span>
+                    </div>
+                </div>
+                <button class="file-remove" onclick="removeFile('${file.name}', this)">
+                    ✕ Remove
+                </button>
+            `;
+            fileList.appendChild(fileItem);
+        }
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = {
+                'pdf': '📄',
+                'txt': '📝',
+                'csv': '📊',
+                'json': '📋',
+                'docx': '📘',
+                'doc': '📘'
+            };
+            return icons[ext] || '📎';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function removeFile(filename, button) {
+            uploadedFiles = uploadedFiles.filter(f => f.name !== filename);
+            button.closest('.file-item').remove();
+            console.log('🗑️ Removed file:', filename);
+        }
+
+        async function uploadFileToAPI(file) {
+            const documentType = document.getElementById('documentType').value;
+            const fileId = file.name.replace(/[^a-zA-Z0-9]/g, '_');
+            
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('📤 UPLOAD DOCUMENT API CALL');
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('🔗 URL:', 'https://backend.lehana.in/cyborgdb/upload_attachment');
+            console.log('📦 Payload:');
+            console.log('  - File:', file.name, `(${(file.size / 1024).toFixed(2)} KB)`);
+            console.log('  - Document Type:', documentType);
+            console.log('  - File Type:', file.type);
+            
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('document_type', documentType);
+                
+                const response = await fetch('https://backend.lehana.in/cyborgdb/upload_attachment', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                console.log('📡 Response Status:', response.status, response.statusText);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('✅ Response Data:', JSON.stringify(data, null, 2));
+                console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
+                
+                // Update file status with success info
+                updateFileStatus(fileId, 'success', {
+                    file_id: data.file_id,
+                    chunks: data.chunks,
+                    message: data.message
+                });
+                
+            } catch (error) {
+                console.error('❌ Upload error:', error);
+                
+                // Better error message for connection issues
+                const errorMsg = error.message.includes('Failed to fetch') 
+                    ? 'Cannot connect to upload API server (82.112.235.26:5555). Server may be offline or unreachable.'
+                    : error.message;
+                
+                updateFileStatus(fileId, 'error', { error: errorMsg });
+            }
+        }
+        
+        function updateFileStatus(fileId, status, data) {
+            const fileItem = document.getElementById(`file-${fileId}`);
+            if (!fileItem) return;
+            
+            const statusElement = fileItem.querySelector('.file-status');
+            if (!statusElement) return;
+            
+            if (status === 'success') {
+                statusElement.innerHTML = `
+                    <div style="color: #22c55e; font-size: 12px;">
+                        ✅ Uploaded Successfully
+                    </div>
+                    <div style="color: #94a3b8; font-size: 11px; margin-top: 2px;">
+                        File ID: ${data.file_id} • ${data.chunks} chunks • ${data.message}
+                    </div>
+                `;
+            } else if (status === 'error') {
+                statusElement.innerHTML = `
+                    <div style="color: #ef4444; font-size: 12px;">
+                        ❌ Upload Failed: ${data.error}
+                    </div>
+                `;
+            }
+        }
+
+        // Document Search Function
+        async function searchDocument() {
+            const searchText = document.getElementById('searchText').value.trim();
+            const documentType = document.getElementById('searchDocType').value;
+            const searchBtn = document.getElementById('searchDocBtn');
+            const searchBtnText = document.getElementById('searchBtnText');
+            const searchResult = document.getElementById('searchResult');
+
+            if (!searchText) {
+                searchResult.innerHTML = `
+                    <div class="search-result search-result-error">
+                        <strong>⚠️ Validation Error</strong><br>
+                        <span style="color: #94a3b8;">Please enter a search query</span>
+                    </div>
+                `;
+                searchResult.style.display = 'block';
+                return;
+            }
+
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('🔍 SEARCH DOCUMENT API CALL');
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('🔗 URL:', '/api/search_attachment (proxy to backend.lehana.in)');
+            console.log('📦 Payload:', JSON.stringify({
+                text: searchText,
+                document_type: documentType
+            }, null, 2));
+
+            // Show loading state
+            searchBtn.disabled = true;
+            searchBtnText.textContent = '⏳ Searching...';
+            searchResult.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/search_attachment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: searchText,
+                        document_type: documentType
+                    })
+                });
+
+                console.log('📡 Response Status:', response.status, response.statusText);
+                console.log('📄 Response Type:', response.headers.get('content-type'));
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                // Get the PDF blob
+                const blob = await response.blob();
+                console.log('✅ PDF Blob received:', blob.size, 'bytes');
+                
+                if (blob.size === 0) {
+                    throw new Error('No document found matching your search');
+                }
+
+                console.log('✅ Document found:', blob.size, 'bytes');
+
+                // Create a download link
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `search_result_${Date.now()}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                // Show success message
+                searchResult.innerHTML = `
+                    <div class="search-result search-result-success">
+                        <strong>✅ Document Downloaded Successfully!</strong><br>
+                        <span style="color: #94a3b8;">Query: "${searchText}"</span><br>
+                        <span style="color: #94a3b8;">Type: ${documentType}</span><br>
+                        <span style="color: #94a3b8;">File size: ${(blob.size / 1024).toFixed(2)} KB</span>
+                    </div>
+                `;
+                searchResult.style.display = 'block';
+
+            } catch (error) {
+                console.error('❌ Search error:', error);
+                
+                // Show error message with better text for connection issues
+                const errorMsg = error.message.includes('Failed to fetch') 
+                    ? 'Cannot connect to backend server (backend.lehana.in). Please check if the server is running and accessible.'
+                    : error.message;
+                
+                searchResult.innerHTML = `
+                    <div class="search-result search-result-error">
+                        <strong>❌ Search Failed</strong><br>
+                        <span style="color: #94a3b8;">${errorMsg}</span><br>
+                        <span style="color: #64748b; font-size: 12px; margin-top: 8px; display: block;">💡 Tip: Verify the backend server is running and the network connection is stable.</span>
+                    </div>
+                `;
+                searchResult.style.display = 'block';
+            } finally {
+                // Reset button state
+                searchBtn.disabled = false;
+                searchBtnText.textContent = '🔍 Search & Download';
+            }
+        }
+
+        // Allow Enter key to trigger search
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchTextInput = document.getElementById('searchText');
+            if (searchTextInput) {
+                searchTextInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        searchDocument();
+                    }
+                });
+            }
+            
+            // Fetch models on page load
+            fetchModels();
+        });
+
+        // Dictionary Insert Functions
+        function addDictPair() {
+            const container = document.getElementById('dictPairsContainer');
+            const pairDiv = document.createElement('div');
+            pairDiv.className = 'dict-pair';
+            pairDiv.innerHTML = `
+                <input type="text" class="dict-input" placeholder="Key (e.g., ram, phone number)" data-type="key">
+                <input type="text" class="dict-input" placeholder="Value (e.g., name_1, phone_token_1)" data-type="value">
+                <button class="dict-remove-btn" onclick="removeDictPair(this)">✕ Remove</button>
+            `;
+            container.appendChild(pairDiv);
+            console.log('➕ Added new key-value pair');
+        }
+
+        function removeDictPair(button) {
+            const pairDiv = button.closest('.dict-pair');
+            pairDiv.remove();
+            console.log('🗑️ Removed key-value pair');
+        }
+
+        async function submitDictionary() {
+            const container = document.getElementById('dictPairsContainer');
+            const pairs = container.querySelectorAll('.dict-pair');
+            const dictArray = [];
+
+            // Collect all key-value pairs
+            pairs.forEach(pair => {
+                const keyInput = pair.querySelector('[data-type="key"]');
+                const valueInput = pair.querySelector('[data-type="value"]');
+                const key = keyInput.value.trim();
+                const value = valueInput.value.trim();
+
+                if (key && value) {
+                    dictArray.push({ key, value });
+                }
+            });
+
+            if (dictArray.length === 0) {
+                const resultDiv = document.getElementById('dictResult');
+                resultDiv.innerHTML = `
+                    <div class="search-result search-result-error">
+                        <strong>⚠️ Validation Error</strong><br>
+                        <span style="color: #94a3b8;">Please add at least one key-value pair</span>
+                    </div>
+                `;
+                resultDiv.style.display = 'block';
+                return;
+            }
+
+            const submitBtn = document.getElementById('dictSubmitBtn');
+            const btnText = document.getElementById('dictBtnText');
+            const resultDiv = document.getElementById('dictResult');
+
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('📚 INSERT DICTIONARY API CALL');
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('🔗 URL:', 'https://backend.lehana.in/cyborgdb/insert');
+            console.log('📦 Payload:', JSON.stringify({
+                dict: dictArray
+            }, null, 2));
+
+            // Show loading state
+            submitBtn.disabled = true;
+            btnText.textContent = '⏳ Inserting...';
+            resultDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('https://backend.lehana.in/cyborgdb/insert', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        dict: dictArray
+                    })
+                });
+
+                console.log('📡 Response Status:', response.status, response.statusText);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log('✅ Response Data:', JSON.stringify(data, null, 2));
+                console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
+
+                // Show success message
+                resultDiv.innerHTML = `
+                    <div class="search-result search-result-success">
+                        <strong>✅ Dictionary Inserted Successfully!</strong><br>
+                        <span style="color: #94a3b8;">Inserted ${dictArray.length} key-value pair(s)</span><br>
+                        <span style="color: #94a3b8; font-size: 12px;">Response: ${JSON.stringify(data)}</span>
+                    </div>
+                `;
+                resultDiv.style.display = 'block';
+
+                // Clear inputs after successful insert
+                container.innerHTML = `
+                    <div class="dict-pair">
+                        <input type="text" class="dict-input" placeholder="Key (e.g., ram, phone number)" data-type="key">
+                        <input type="text" class="dict-input" placeholder="Value (e.g., name_1, phone_token_1)" data-type="value">
+                        <button class="dict-remove-btn" onclick="removeDictPair(this)" style="visibility: hidden;">✕ Remove</button>
+                    </div>
+                `;
+
+            } catch (error) {
+                console.error('❌ Dictionary insert error:', error);
+                
+                // Show error message
+                resultDiv.innerHTML = `
+                    <div class="search-result search-result-error">
+                        <strong>❌ Insert Failed</strong><br>
+                        <span style="color: #94a3b8;">${error.message}</span>
+                    </div>
+                `;
+                resultDiv.style.display = 'block';
+            } finally {
+                // Reset button state
+                submitBtn.disabled = false;
+                btnText.textContent = '💾 Insert Dictionary';
+            }
+        }
+
+        // Fetch Models from API
+        async function fetchModels() {
+            try {
+                console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+                console.log('🤖 FETCH MODELS API CALL');
+                console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+                console.log('🔗 URL:', '/api/models (proxy to ngrok)');
+                
+                const response = await fetch('/api/models', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                console.log('📡 Response Status:', response.status, response.statusText);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log('✅ Response Data:', JSON.stringify(data, null, 2));
+
+                const modelSelect = document.getElementById('model-select');
+                if (modelSelect && data.models && Array.isArray(data.models)) {
+                    // Clear existing options
+                    modelSelect.innerHTML = '';
+                    
+                    // Add fetched models
+                    data.models.forEach(model => {
+                        const option = document.createElement('option');
+                        option.value = model;
+                        option.textContent = model;
+                        modelSelect.appendChild(option);
+                    });
+                    
+                    console.log('✅ Model dropdown populated with', data.models.length, 'models');
+                }
+            } catch (error) {
+                console.error('❌ Failed to fetch models:', error);
+                // Keep default models if fetch fails
+            }
+        }
+
+        // ============================================
+        // DESCOPE AUTHENTICATION
+        // ============================================
+        
+        let sdk;
+        let currentUser = null;
+
+        // Initialize Descope SDK on page load
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // Wait for Descope SDK to load
+                if (typeof window.Descope === 'undefined') {
+                    console.error('Descope SDK not loaded');
+                    return;
+                }
+                
+                // Initialize SDK
+                sdk = window.Descope({ projectId: 'P32OxoFpY0ihVvncEbabQARqzw8I' });
+                console.log('✅ Descope SDK initialized');
+                
+                // Check if user is already logged in
+                try {
+                    const sessionToken = sdk.getSessionToken();
+                    if (sessionToken) {
+                        const user = await sdk.me();
+                        if (user) {
+                            updateUIForLoggedInUser(user);
+                        }
+                    }
+                } catch (error) {
+                    console.log('No valid session found');
+                }
+
+                // Listen for authentication success from web component
+                const descopeWc = document.querySelector('descope-wc');
+                if (descopeWc) {
+                    descopeWc.addEventListener('success', (e) => {
+                        console.log('🎉 Authentication successful!', e.detail);
+                        handleAuthSuccess(e.detail);
+                    });
+
+                    descopeWc.addEventListener('error', (e) => {
+                        console.error('❌ Authentication error:', e.detail);
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to initialize Descope SDK:', error);
+            }
+        });
+
+        // Show auth modal
+        function showAuthModal() {
+            document.getElementById('authModal').style.display = 'flex';
+        }
+
+        // Close auth modal
+        function closeAuthModal() {
+            document.getElementById('authModal').style.display = 'none';
+        }
+
+        // Handle successful authentication
+        async function handleAuthSuccess(detail) {
+            try {
+                // Get user information
+                const user = await sdk.me();
+                console.log('👤 User info:', user);
+
+                // Update UI
+                updateUIForLoggedInUser(user);
+
+                // Close modal
+                closeAuthModal();
+
+                // Show success message
+                alert(`Welcome, ${user.name || user.email}! You're now logged in.`);
+            } catch (error) {
+                console.error('Failed to get user info:', error);
+            }
+        }
+
+        // Update UI for logged-in user
+        function updateUIForLoggedInUser(user) {
+            currentUser = user;
+
+            // Hide login button
+            document.getElementById('loginBtn').style.display = 'none';
+
+            // Show user info
+            const userInfo = document.getElementById('userInfo');
+            const userAvatar = document.getElementById('userAvatar');
+            const userName = document.getElementById('userName');
+            const userEmail = document.getElementById('userEmail');
+
+            // Set user details
+            userName.textContent = user.name || 'User';
+            userEmail.textContent = user.email || '';
+            
+            // Set avatar (first letter of name or email)
+            const avatarLetter = (user.name || user.email || 'U').charAt(0).toUpperCase();
+            userAvatar.textContent = avatarLetter;
+
+            // Show user info
+            userInfo.style.display = 'flex';
+        }
+
+        // Handle logout
+        async function handleLogout() {
+            try {
+                // Logout from Descope
+                await sdk.logout();
+                
+                // Clear current user
+                currentUser = null;
+
+                // Hide user info
+                document.getElementById('userInfo').style.display = 'none';
+
+                // Show login button
+                document.getElementById('loginBtn').style.display = 'inline-block';
+
+                console.log('👋 User logged out successfully');
+            } catch (error) {
+                console.error('❌ Logout failed:', error);
+                alert('Failed to logout. Please try again.');
+            }
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('authModal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'authModal') {
+                closeAuthModal();
+            }
+        });
+    </script>
+</body>
+</html>
