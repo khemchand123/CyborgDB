@@ -81,13 +81,17 @@ results = db.search_encrypted(
     }
 
 @app.route('/')
+@app.route('/cyborg_portal')
+@app.route('/cyborg_portal/')
+@app.route('/demo')
 def index():
-    """Main page"""
+    """Main page - CyborgDB Portal"""
     with open('index.html', 'r', encoding='utf-8') as file:
         template = file.read()
     return render_template_string(template)
 
 @app.route('/analyze')
+@app.route('/cyborg_portal/analyze')
 def analyze():
     """Results page"""
     with open('result.html', 'r', encoding='utf-8') as file:
@@ -128,7 +132,7 @@ def api_secondary():
         print(f"❌ Error in secondary API: {str(e)}")
         return jsonify({'status': 'error', 'error': str(e)}), 500
 
-@app.route('/api/upload_attachment', methods=['POST'])
+@app.route('/api/cyborgdb/upload_attachment', methods=['POST'])
 def upload_attachment_api():
     """Proxy endpoint for upload attachment API"""
     try:
@@ -137,15 +141,16 @@ def upload_attachment_api():
         
         file = request.files['file']
         document_type = request.form.get('document_type', 'other')
+        user_id = request.form.get('user_id', 'guest_user')
         
         if file.filename == '':
             return jsonify({'status': 'error', 'error': 'No file selected'}), 400
         
-        print(f"📤 Upload Attachment API called - File: {file.filename}, Doc Type: {document_type}")
+        print(f"📤 Upload Attachment API called - File: {file.filename}, Doc Type: {document_type}, User: {user_id}")
         
         # Prepare the file for upload
         files = {'file': (file.filename, file.stream, file.content_type)}
-        data = {'document_type': document_type}
+        data = {'document_type': document_type, 'user_id': user_id}
         
         # Call the actual API
         response = requests.post(
@@ -159,12 +164,24 @@ def upload_attachment_api():
         
         if response.status_code == 200:
             result = response.json()
-            print(f"✅ Upload successful")
+            print(f"✅ Upload successful: {result}")
             return jsonify(result)
         else:
             print(f"❌ API error: {response.status_code}")
-            error_msg = response.text if response.text else f'API returned status {response.status_code}'
-            return jsonify({'status': 'error', 'error': error_msg}), response.status_code
+            print(f"📄 Response body: {response.text[:500]}")  # First 500 chars
+            
+            # Try to parse JSON error
+            try:
+                error_data = response.json()
+                error_msg = error_data.get('error', f'Backend returned {response.status_code}')
+            except:
+                error_msg = response.text[:200] if response.text else f'Backend returned {response.status_code}'
+            
+            return jsonify({
+                'status': 'error', 
+                'error': error_msg,
+                'backend_status': response.status_code
+            }), response.status_code
             
     except requests.exceptions.Timeout:
         print("❌ Request timeout")
@@ -187,23 +204,24 @@ def upload_attachment_api():
             'error': str(e)
         }), 500
 
-@app.route('/api/insert', methods=['POST'])
+@app.route('/api/cyborgdb/insert', methods=['POST'])
 def insert_api():
     """Proxy endpoint for insert dictionary API"""
     try:
         data = request.get_json()
         dict_data = data.get('dict', [])
+        user_id = data.get('user_id', 'guest_user')
         
         if not dict_data:
             return jsonify({'status': 'error', 'error': 'Dictionary data is required'}), 400
         
-        print(f"📚 Insert Dictionary API called - Items: {len(dict_data)}")
+        print(f"📚 Insert Dictionary API called - Items: {len(dict_data)}, User: {user_id}")
         
         # Call the actual API
         response = requests.post(
             'https://backend.lehana.in/cyborgdb/insert',
             headers={'Content-Type': 'application/json'},
-            json={'dict': dict_data},
+            json={'dict': dict_data, 'user_id': user_id},
             timeout=60
         )
         
@@ -268,7 +286,7 @@ def upload_document():
         print(f"❌ Error in file upload: {str(e)}")
         return jsonify({'status': 'error', 'error': str(e)}), 500
 
-@app.route('/api/models', methods=['GET'])
+@app.route('/api/cyborgdb/models', methods=['GET'])
 def get_models():
     """Proxy endpoint to fetch models from ngrok API"""
     try:
@@ -298,18 +316,19 @@ def get_models():
         print(f"❌ Error fetching models: {str(e)}")
         return jsonify({'status': 'error', 'error': str(e)}), 500
 
-@app.route('/api/search_attachment', methods=['POST'])
+@app.route('/api/cyborgdb/search_attachment', methods=['POST'])
 def search_attachment_api():
     """Proxy endpoint for search attachment API"""
     try:
         data = request.get_json()
         text = data.get('text', '')
         document_type = data.get('document_type', '')
+        user_id = data.get('user_id', 'guest_user')
         
         if not text:
             return jsonify({'status': 'error', 'error': 'Text is required'}), 400
         
-        print(f"🔍 Search Attachment API called - Text: {text[:50]}..., Doc Type: {document_type}")
+        print(f"🔍 Search Attachment API called - Text: {text[:50]}..., Doc Type: {document_type}, User: {user_id}")
         
         # Call the actual API
         response = requests.post(
@@ -317,7 +336,8 @@ def search_attachment_api():
             headers={'Content-Type': 'application/json'},
             json={
                 'text': text,
-                'document_type': document_type
+                'document_type': document_type,
+                'user_id': user_id
             },
             timeout=60  # Increased timeout for slow backend
         )
@@ -357,26 +377,31 @@ def search_attachment_api():
             'error': str(e)
         }), 500
 
-@app.route('/api/query', methods=['POST'])
+@app.route('/api/cyborgdb/query', methods=['POST'])
 def query_api():
     """Proxy endpoint for main query API"""
     try:
         data = request.get_json()
         query = data.get('query', '')
         model = data.get('model', 'llama-3.3-70b-versatile')
+        user_id = data.get('user_id', 'guest_user')
         
         if not query:
             return jsonify({'status': 'error', 'error': 'Query is required'}), 400
         
-        print(f"🔍 Query API called - Model: {model}, Query: {query[:50]}...")
+        print(f"🔍 Query API called - Model: {model}, Query: {query[:50]}..., User: {user_id}")
         
-        # Call the actual API
+        # Call the ngrok API (same as models API)
         response = requests.post(
-            'https://backend.lehana.in/cyborgdb/api/query',
-            headers={'Content-Type': 'application/json'},
+            'https://7a3aef722370.ngrok-free.app/api/query',
+            headers={
+                'Content-Type': 'application/json',
+                'ngrok-skip-browser-warning': 'true'
+            },
             json={
                 'model': model,
-                'query': query
+                'query': query,
+                'user_id': user_id
             },
             timeout=60  # Increased timeout for slow backend
         )
@@ -387,6 +412,14 @@ def query_api():
             result = response.json()
             print(f"✅ Query successful")
             return jsonify(result)
+        elif response.status_code == 404:
+            print(f"❌ API endpoint not found on backend server")
+            return jsonify({
+                'status': 'error',
+                'error': 'Query API endpoint not found on backend server',
+                'details': 'The /cyborgdb/api/query endpoint does not exist. Please contact backend team to verify the correct endpoint path.',
+                'success': False
+            }), 404
         else:
             print(f"❌ API error: {response.status_code}")
             return jsonify({'status': 'error', 'error': f'API returned status {response.status_code}'}), response.status_code
@@ -417,7 +450,12 @@ def query_api():
 
 if __name__ == '__main__':
     print("🚀 Starting CyborgDB Application...")
-    print("📍 Server running at: http://localhost:5000")
-    print("🔐 Primary API: /api/v1/cyborg-primary")
-    print("🧪 Secondary API: /api/v2/cyborg-secondary")
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    print("📍 Portal: http://localhost:7000/cyborgdb")
+    print("📍 Direct: http://localhost:7000")
+    print("🔗 API Endpoints:")
+    print("   - /api/cyborgdb/upload_attachment")
+    print("   - /api/cyborgdb/search_attachment")
+    print("   - /api/cyborgdb/insert")
+    print("   - /api/cyborgdb/query")
+    print("   - /api/cyborgdb/models")
+    app.run(debug=True, host='0.0.0.0', port=7000)
