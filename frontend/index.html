@@ -1413,16 +1413,18 @@
                     <path d="M20 20L16.5 16.5" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
                 </svg>
             </button>
-            
-            <!-- API Toggle - Moved below search input -->
-            <div class="api-toggle-container" style="display: flex; justify-content: flex-end; align-items: center; margin-top: 12px;">
-                <label class="toggle-switch">
+        </div>
+        
+        <!-- API Toggle - Below search container -->
+        <div style="display: flex; justify-content: flex-end; margin-top: 6px; padding-right: 20px;">
+            <div class="api-toggle-container" style="display: inline-flex; align-items: center;">
+                <label class="toggle-switch" style="transform: scale(0.7);">
                     <input type="checkbox" id="api-toggle">
                     <span class="toggle-slider"></span>
                 </label>
-                <div class="toggle-labels">
-                    <span class="toggle-label inactive" id="toggle-prod">Raw Data</span>
-                    <span class="toggle-label" id="toggle-test">Prune Data</span>
+                <div class="toggle-labels" style="transform: scale(0.7); margin-left: 6px;">
+                    <span class="toggle-label inactive" id="toggle-prod" style="font-size: 0.8rem;">Raw Data</span>
+                    <span class="toggle-label" id="toggle-test" style="font-size: 0.8rem;">Prune Data</span>
                 </div>
             </div>
         </div>

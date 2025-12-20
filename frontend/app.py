@@ -83,12 +83,17 @@ results = db.search_encrypted(
 @app.route('/')
 @app.route('/cyborg_portal')
 @app.route('/cyborg_portal/')
-@app.route('/demo')
 def index():
     """Main page - CyborgDB Portal"""
     with open('index.html', 'r', encoding='utf-8') as file:
         template = file.read()
     return render_template_string(template)
+
+@app.route('/demo')
+def demo():
+    """Demo - Redirect to YouTube video"""
+    from flask import redirect
+    return redirect('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
 
 @app.route('/analyze')
 @app.route('/cyborg_portal/analyze')
