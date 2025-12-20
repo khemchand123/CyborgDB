@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "15001:15001"
+    environment:
+      - FLASK_ENV=development
+      - PORT=15001
+      - GROQ_API_KEY=${GROQ_API_KEY}
+    volumes:
+      - .:/usr/src/app
+    networks:
+      - groq-network
+
+networks:
+  groq-network:
+    driver: bridge
