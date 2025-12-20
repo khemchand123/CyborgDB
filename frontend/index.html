@@ -1760,7 +1760,7 @@
             console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
             console.log('🤖 Model:', model);
             console.log('📝 Query:', query);
-            console.log('🔗 Endpoint:', 'https://api.security.lehana.in/api/cyborgdb/query');
+            console.log('🔗 Endpoint:', 'https://7a3aef722370.ngrok-free.app/api/query');
             console.log('📦 Payload:', JSON.stringify({ 
                 model: model,
                 query: query 
@@ -1774,9 +1774,12 @@
             document.body.classList.add('loading');
             
             try {
-                const response = await fetch('https://api.security.lehana.in/api/cyborgdb/query', {
+                const response = await fetch('https://7a3aef722370.ngrok-free.app/api/query', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'ngrok-skip-browser-warning': 'true'
+                    },
                     body: JSON.stringify({ 
                         model: model,
                         query: query,
@@ -1988,7 +1991,7 @@
             console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
             console.log('📤 UPLOAD DOCUMENT API CALL');
             console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-            console.log('🔗 URL:', 'https://api.security.lehana.in/api/cyborgdb/upload_attachment');
+            console.log('🔗 URL:', 'https://backend.lehana.in/cyborgdb/upload_attachment');
             console.log('📦 Payload:');
             console.log('  - File:', file.name, `(${(file.size / 1024).toFixed(2)} KB)`);
             console.log('  - Document Type:', documentType);
@@ -2001,7 +2004,7 @@
                 formData.append('document_type', documentType);
                 formData.append('user_id', userId);
                 
-                const response = await fetch('https://api.security.lehana.in/api/cyborgdb/upload_attachment', {
+                const response = await fetch('https://backend.lehana.in/cyborgdb/upload_attachment', {
                     method: 'POST',
                     body: formData
                 });
@@ -2093,7 +2096,7 @@
             console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
             console.log('🔍 SEARCH DOCUMENT API CALL');
             console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-            console.log('🔗 URL:', 'https://api.security.lehana.in/api/cyborgdb/search_attachment');
+            console.log('🔗 URL:', 'https://backend.lehana.in/cyborgdb/search_attachment');
             console.log('📦 Payload:', JSON.stringify({
                 text: searchText,
                 document_type: documentType
@@ -2105,7 +2108,7 @@
             searchResult.style.display = 'none';
 
             try {
-                const response = await fetch('https://api.security.lehana.in/api/cyborgdb/search_attachment', {
+                const response = await fetch('https://backend.lehana.in/cyborgdb/search_attachment', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -2259,7 +2262,7 @@
             console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
             console.log('📚 INSERT DICTIONARY API CALL');
             console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-            console.log('🔗 URL:', 'https://api.security.lehana.in/api/cyborgdb/insert');
+            console.log('🔗 URL:', 'https://backend.lehana.in/cyborgdb/insert');
             console.log('📦 Payload:', JSON.stringify({
                 dict: dictArray
             }, null, 2));
@@ -2270,7 +2273,7 @@
             resultDiv.style.display = 'none';
 
             try {
-                const response = await fetch('https://api.security.lehana.in/api/cyborgdb/insert', {
+                const response = await fetch('https://backend.lehana.in/cyborgdb/insert', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -2334,12 +2337,13 @@
                 console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
                 console.log('🤖 FETCH MODELS API CALL');
                 console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-                console.log('🔗 URL:', 'https://api.security.lehana.in/api/cyborgdb/models');
+                console.log('🔗 URL:', 'https://7a3aef722370.ngrok-free.app/api/models');
                 
-                const response = await fetch('https://api.security.lehana.in/api/cyborgdb/models', {
+                const response = await fetch('https://7a3aef722370.ngrok-free.app/api/models', {
                     method: 'GET',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        'ngrok-skip-browser-warning': 'true'
                     }
                 });
 
