@@ -23,8 +23,9 @@ class LLMDetector:
         if self.provider == "ollama":
             try:
                 import ollama
-                self.client = ollama
-                print(f"✓ Ollama client initialized with model: {self.llm_config['model']}")
+                # Create client with custom host to support Docker networking
+                self.client = ollama.Client(host=self.llm_config["base_url"])
+                print(f"✓ Ollama client initialized at {self.llm_config['base_url']} with model: {self.llm_config['model']}")
             except ImportError:
                 raise ImportError("Please install ollama: pip install ollama")
         

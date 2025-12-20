@@ -60,4 +60,5 @@ volumes:
 
 networks:
   pii-network:
+    name: pii-network
     driver: bridge
