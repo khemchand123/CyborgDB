@@ -43,8 +43,8 @@ def load_cyborg_indices():
     )
     
     # 1. Dictionary Index
-    dict_index_name = "dictionary_v13"
-    dict_key_file = "keys/dictionary_key_v13.bin"
+    dict_index_name = "dictionary_v15"
+    dict_key_file = "keys/dictionary_key_v15.bin"
     dict_key_generated = False
     
     if not os.path.exists(dict_key_file):
@@ -78,8 +78,8 @@ def load_cyborg_indices():
             raise e
 
     # 2. Attachment Index
-    attach_index_name = "sensitive_attachment_v15"
-    attach_key_file = "keys/attachment_key_v15.bin"
+    attach_index_name = "sensitive_attachment_v17"
+    attach_key_file = "keys/attachment_key_v17.bin"
     attach_key_generated = False
     
     if not os.path.exists(attach_key_file):

@@ -22,7 +22,7 @@ services:
     image: cyborginc/cyborgdb-service:latest
     container_name: pii-cyborgdb
     ports:
-      - "8000:8000"
+      - "4444:4444"
     env_file:
       - .env
     depends_on:
