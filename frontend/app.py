@@ -293,14 +293,14 @@ def upload_document():
 
 @app.route('/api/cyborgdb/models', methods=['GET'])
 def get_models():
-    """Proxy endpoint to fetch models from ngrok API"""
+    """Proxy endpoint to fetch models from production API"""
     try:
-        print("🤖 Fetching models from ngrok API...")
+        print("🤖 Fetching models from production API...")
         
-        # Fetch models from the ngrok API
+        # Fetch models from the production API
         response = requests.get(
-            'https://7a3aef722370.ngrok-free.app/api/models',
-            headers={'ngrok-skip-browser-warning': 'true'},
+            'https://api.lehana.in/groq/api/models',
+            headers={'Content-Type': 'application/json'},
             timeout=10
         )
         
@@ -396,12 +396,11 @@ def query_api():
         
         print(f"🔍 Query API called - Model: {model}, Query: {query[:50]}..., User: {user_id}")
         
-        # Call the ngrok API (same as models API)
+        # Call the production API
         response = requests.post(
-            'https://7a3aef722370.ngrok-free.app/api/query',
+            'https://api.lehana.in/groq/api/query',
             headers={
-                'Content-Type': 'application/json',
-                'ngrok-skip-browser-warning': 'true'
+                'Content-Type': 'application/json'
             },
             json={
                 'model': model,

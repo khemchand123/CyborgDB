@@ -320,7 +320,7 @@
 <body>
     <div class="container">
         <div class="results-header">
-            <h1 class="main-title">🤖 Analysis Results</h1>
+            <h1 class="main-title">Analysis Results</h1>
         </div>
 
         <a href="/" class="back-btn">
@@ -440,52 +440,71 @@
             // Set query
             document.getElementById('query-display').textContent = query || data.query || '-';
 
-            // Set analysis (convert \n to <br>)
-            const analysisText = data.response?.analysis || data.response?.content || 'No analysis available';
-            document.getElementById('analysis-content').innerHTML = formatText(analysisText);
-
-            // Set implementation
-            const implText = data.response?.implementation || '';
-            if (implText) {
-                document.getElementById('implementation-content').innerHTML = formatCodeBlock(implText);
+            // Get the actual response text - the API returns a simple string response
+            let responseText = '';
+            if (typeof data.response === 'string') {
+                responseText = data.response;
+            } else if (data.response?.text) {
+                responseText = data.response.text;
+            } else if (data.response?.content) {
+                responseText = data.response.content;
             } else {
-                document.getElementById('implementation-content').innerHTML = '<p style="color: #64748b;">No implementation details provided.</p>';
+                responseText = JSON.stringify(data.response, null, 2);
             }
 
-            // Set key points
-            const keyPoints = data.response?.key_points || [];
-            const keyPointsList = document.getElementById('key-points-list');
-            keyPointsList.innerHTML = '';
-            keyPoints.forEach(point => {
-                const li = document.createElement('li');
-                li.textContent = point;
-                keyPointsList.appendChild(li);
-            });
+            // Display the main response in analysis section
+            if (responseText && responseText !== 'No analysis available') {
+                document.getElementById('analysis-content').innerHTML = formatText(responseText);
+            } else {
+                document.getElementById('analysis-content').innerHTML = '<p style="color: #64748b;">No analysis available.</p>';
+            }
 
-            // Set security features
-            const securityFeatures = data.response?.security_features || [];
-            const securityList = document.getElementById('security-list');
-            securityList.innerHTML = '';
-            securityFeatures.forEach(feature => {
-                const li = document.createElement('li');
-                li.textContent = feature;
-                securityList.appendChild(li);
-            });
-
-            // Set performance metrics
-            const metrics = data.response?.performance_metrics || {};
-            const metricsGrid = document.getElementById('metrics-grid');
-            metricsGrid.innerHTML = '';
+            // Show filtered query info if available
+            const filteredQuery = sessionStorage.getItem('filteredQuery');
+            const originalQuery = sessionStorage.getItem('originalQuery');
+            const nerMetadata = sessionStorage.getItem('nerMetadata');
             
-            Object.entries(metrics).forEach(([key, value]) => {
-                const metricCard = document.createElement('div');
-                metricCard.className = 'metric-card';
-                metricCard.innerHTML = `
-                    <div class="metric-value">${value}</div>
-                    <div class="metric-label">${formatMetricLabel(key)}</div>
-                `;
-                metricsGrid.appendChild(metricCard);
-            });
+            let implContent = '';
+            if (filteredQuery && filteredQuery !== originalQuery) {
+                implContent += `<div style="margin-bottom: 1.5rem;">`;
+                implContent += `<h4 style="color: #fca5a5; margin-bottom: 0.5rem;">🔒 Privacy Protection Applied</h4>`;
+                implContent += `<p style="color: #cbd5e1;">Personal information was detected and removed from your query before processing:</p>`;
+                implContent += `<div style="background: rgba(220, 38, 38, 0.1); padding: 1rem; border-radius: 8px; margin-top: 0.5rem; border-left: 3px solid #dc2626;">`;
+                implContent += `<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 0.5rem;"><strong>Original:</strong></p>`;
+                implContent += `<p style="color: #e2e8f0;">${escapeHtml(originalQuery)}</p>`;
+                implContent += `<p style="color: #94a3b8; font-size: 0.9rem; margin: 1rem 0 0.5rem 0;"><strong>Filtered:</strong></p>`;
+                implContent += `<p style="color: #4ade80;">${escapeHtml(filteredQuery)}</p>`;
+                implContent += `</div>`;
+                implContent += `</div>`;
+            }
+            
+            if (nerMetadata) {
+                try {
+                    const metadata = JSON.parse(nerMetadata);
+                    if (metadata && Object.keys(metadata).length > 0) {
+                        implContent += `<div style="margin-top: 1.5rem;">`;
+                        implContent += `<h4 style="color: #fca5a5; margin-bottom: 0.5rem;">🏷️ Detected Entities</h4>`;
+                        implContent += `<ul style="color: #cbd5e1;">`;
+                        Object.entries(metadata).forEach(([key, value]) => {
+                            implContent += `<li><strong>${escapeHtml(key)}:</strong> ${escapeHtml(String(value))}</li>`;
+                        });
+                        implContent += `</ul></div>`;
+                    }
+                } catch (e) {
+                    console.error('Error parsing NER metadata:', e);
+                }
+            }
+            
+            if (implContent) {
+                document.getElementById('implementation-content').innerHTML = implContent;
+            } else {
+                document.getElementById('implementation-content').innerHTML = '<p style="color: #64748b;">No privacy filtering was required for this query.</p>';
+            }
+
+            // Hide sections that don't have data
+            document.getElementById('key-points-list').closest('.result-card').style.display = 'none';
+            document.getElementById('security-list').closest('.result-card').style.display = 'none';
+            document.getElementById('metrics-grid').closest('.result-card').style.display = 'none';
         }
 
         // Format text with line breaks

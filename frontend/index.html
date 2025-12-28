@@ -1769,16 +1769,23 @@
             // Show loading state
             const searchBtn = document.getElementById('search-btn');
             const originalBtnContent = searchBtn.innerHTML;
-            searchBtn.innerHTML = '⏳';
+            searchBtn.innerHTML = '<span style="display: inline-flex; align-items: center; gap: 0.5rem;"><span style="display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite;"></span> Processing...</span>';
             searchBtn.disabled = true;
             document.body.classList.add('loading');
             
+            // Add keyframe animation for spinner if not exists
+            if (!document.getElementById('spinner-style')) {
+                const style = document.createElement('style');
+                style.id = 'spinner-style';
+                style.textContent = '@keyframes spin { to { transform: rotate(360deg); } }';
+                document.head.appendChild(style);
+            }
+            
             try {
-                const response = await fetch('https://7a3aef722370.ngrok-free.app/api/query', {
+                const response = await fetch('/api/cyborgdb/query', {
                     method: 'POST',
                     headers: { 
-                        'Content-Type': 'application/json',
-                        'ngrok-skip-browser-warning': 'true'
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({ 
                         model: model,
@@ -2337,13 +2344,12 @@
                 console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
                 console.log('🤖 FETCH MODELS API CALL');
                 console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-                console.log('🔗 URL:', 'https://7a3aef722370.ngrok-free.app/api/models');
+                console.log('🔗 URL:', '/api/cyborgdb/models');
                 
-                const response = await fetch('https://7a3aef722370.ngrok-free.app/api/models', {
+                const response = await fetch('/api/cyborgdb/models', {
                     method: 'GET',
                     headers: {
-                        'Content-Type': 'application/json',
-                        'ngrok-skip-browser-warning': 'true'
+                        'Content-Type': 'application/json'
                     }
                 });
 
